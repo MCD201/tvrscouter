@@ -195,13 +195,13 @@ text {
 }
 .line {
   fill: none;
-  stroke: #2a78d6;
+  stroke: var(--q-primary);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .dot {
-  fill: #2a78d6;
+  fill: var(--q-primary);
   stroke: #fff;
   stroke-width: 2;
 }

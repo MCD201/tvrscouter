@@ -1,3 +1,22 @@
+// Farben je Bereich; --q-primary für die Halle kommt aus quasar.variables.scss.
+:root {
+  --app-primary-deep: #1565c0;
+  --app-primary-dark: #104281;
+  --app-primary-soft: #e3f2fd;
+}
+:root[data-discipline="beach"] {
+  --q-primary: #b45309;
+  --app-primary-deep: #8f4107;
+  --app-primary-dark: #6b2f05;
+  --app-primary-soft: #fdf1e0;
+}
+.bg-primary-deep {
+  background: var(--app-primary-deep);
+}
+.bg-primary-soft {
+  background: var(--app-primary-soft);
+}
+
 .page {
   max-width: 1100px;
   margin: 0 auto;

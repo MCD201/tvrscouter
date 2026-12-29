@@ -1,15 +1,22 @@
 import { Notify } from "quasar";
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { db } from "@/db";
 import { ConflictError, syncedTable } from "@/db/syncedTable";
 import type { BackupContent } from "@/domain/backup";
-import { disciplineOf } from "@/domain/rules";
-import type { Competition, Discipline, Match, Team } from "@/domain/types";
+import { disciplineOf, isBeach, pairName } from "@/domain/rules";
+import { listPeople, personEntry, type PersonInfo } from "@/domain/people";
+import type {
+  Competition,
+  Discipline,
+  Match,
+  Person,
+  Team
+} from "@/domain/types";
 
 interface Change {
-  table: "teams" | "matches" | "competitions" | "all";
+  table: "teams" | "matches" | "competitions" | "persons" | "all";
   id?: string;
 }
 
@@ -18,6 +25,11 @@ export const useDataStore = defineStore("data", () => {
   const teams = ref<Team[]>([]);
   const matches = ref<Match[]>([]);
   const competitions = ref<Competition[]>([]);
+  const persons = ref<Person[]>([]);
+  /** Personen im Beach, über alle Paarungen hinweg. */
+  const people = computed(() =>
+    listPeople(persons.value, teams.value, matches.value)
+  );
   const competitionsFor = (discipline: Discipline) =>
     competitions.value
       .filter(c => disciplineOf(c) === discipline)
@@ -27,7 +39,8 @@ export const useDataStore = defineStore("data", () => {
   const tables = {
     teams: syncedTable(db.teams, teams),
     matches: syncedTable(db.matches, matches),
-    competitions: syncedTable(db.competitions, competitions)
+    competitions: syncedTable(db.competitions, competitions),
+    persons: syncedTable(db.persons, persons)
   };
   let loading: Promise<unknown> | null = null;
 
@@ -92,6 +105,42 @@ export const useDataStore = defineStore("data", () => {
       tables.competitions.remove(id)
     );
 
+  const savePerson = (person: Person) =>
+    persist({ table: "persons", id: person.id }, () =>
+      tables.persons.save(person)
+    );
+
+  /** Benennt eine Person um, auch in ihren Teams. Spiele behalten ihre Kopie. */
+  async function renamePerson(info: PersonInfo, name: string) {
+    if (!(await savePerson({ ...personEntry(info), name }))) return false;
+    for (const team of teams.value.filter(isBeach)) {
+      if (!team.players.some(p => info.ids.includes(p.id) && p.name !== name)) {
+        continue;
+      }
+      const players = team.players.map(p =>
+        info.ids.includes(p.id) ? { ...p, name } : p
+      );
+      const automatic = team.name === pairName(team.players);
+      const next = {
+        ...team,
+        players,
+        name: automatic ? pairName(players) : team.name
+      };
+      if (!(await saveTeam(next))) return false;
+    }
+    return true;
+  }
+
+  async function deletePerson(info: PersonInfo) {
+    for (const id of info.ids) {
+      if (!persons.value.some(p => p.id === id)) continue;
+      const done = await persist({ table: "persons", id }, () =>
+        tables.persons.remove(id)
+      );
+      if (!done) return;
+    }
+  }
+
   const deleteTeam = (id: string) =>
     persist({ table: "teams", id }, () => tables.teams.remove(id));
 
@@ -109,7 +158,8 @@ export const useDataStore = defineStore("data", () => {
       for (const entry of [
         ...content.teams,
         ...content.matches,
-        ...content.competitions
+        ...content.competitions,
+        ...content.persons
       ])
         entry.updatedAt ??= now;
       await db.transaction(
@@ -117,10 +167,12 @@ export const useDataStore = defineStore("data", () => {
         db.teams,
         db.matches,
         db.competitions,
+        db.persons,
         async () => {
           await db.teams.bulkPut(content.teams);
           await db.matches.bulkPut(content.matches);
           await db.competitions.bulkPut(content.competitions);
+          await db.persons.bulkPut(content.persons);
         }
       );
       await reload();
@@ -130,6 +182,8 @@ export const useDataStore = defineStore("data", () => {
     teams,
     matches,
     competitions,
+    persons,
+    people,
     competitionsFor,
     revision,
     load,
@@ -137,6 +191,9 @@ export const useDataStore = defineStore("data", () => {
     saveMatch,
     saveCompetition,
     deleteCompetition,
+    savePerson,
+    renamePerson,
+    deletePerson,
     deleteTeam,
     deleteMatch,
     importEntries

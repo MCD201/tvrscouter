@@ -99,14 +99,19 @@ async function importBackup() {
   const teams = planImport(data.teams, content.teams);
   const matches = planImport(data.matches, content.matches);
   const competitions = planImport(data.competitions, content.competitions);
+  const persons = planImport(data.persons, content.persons);
   type Key = "added" | "newer" | "conflicts";
   const count = (key: Key) => ({
     teams: teams[key].length,
     matches: matches[key].length,
-    competitions: competitions[key].length
+    competitions: competitions[key].length,
+    persons: persons[key].length
   });
   const total = (key: Key) =>
-    teams[key].length + matches[key].length + competitions[key].length;
+    teams[key].length +
+    matches[key].length +
+    competitions[key].length +
+    persons[key].length;
   if (!total("added") && !total("newer") && !total("conflicts")) {
     $q.notify({ type: "positive", message: t("backup.upToDate") });
     return;
@@ -132,7 +137,8 @@ async function importBackup() {
     const done = await data.importEntries({
       teams: pick(teams),
       matches: pick(matches),
-      competitions: pick(competitions)
+      competitions: pick(competitions),
+      persons: pick(persons)
     });
     if (done) {
       $q.notify({ type: "positive", message: t("backup.done") });

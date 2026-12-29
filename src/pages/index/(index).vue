@@ -22,7 +22,7 @@
       />
     </div>
 
-    <q-banner v-if="teamCount < 2" class="bg-blue-1 q-mb-md" rounded>
+    <q-banner v-if="teamCount < 2" class="bg-primary-soft q-mb-md" rounded>
       {{ t(`matches.needTeams_${discipline}`) }}
       <template #action>
         <q-btn

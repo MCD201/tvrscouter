@@ -1,4 +1,4 @@
-import type { AttackType, Discipline, Match, Position } from "./types";
+import type { AttackType, Discipline, Match, Player, Position } from "./types";
 
 interface Rules {
   players: 2 | 6;
@@ -35,6 +35,10 @@ export const disciplineOf = (entry: { discipline?: Discipline }): Discipline =>
 
 export const isBeach = (entry: { discipline?: Discipline }): boolean =>
   disciplineOf(entry) === "beach";
+
+/** Beach-Teams heißen ohne eigenen Namen wie ihre beiden Spieler. */
+export const pairName = (players: readonly Player[]): string =>
+  players.map(p => p.name.trim()).join(" / ");
 
 export function targetScore(
   set: number,

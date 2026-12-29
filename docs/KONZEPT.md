@@ -50,9 +50,16 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
   zuletzt benutzten; ein direkt geöffnetes Spiel wechselt in seinen Bereich.
 - Die gemeinsamen Wettbewerbe älterer Versionen werden beim Update und beim
   Import dort übernommen, wo Spiele sie benutzen, unbenutzte in der Halle.
+- Die Halle ist blau, Beach orange. Die Farben stehen in `src/css/app.scss`.
 - Eine Sicherung enthält immer beide Bereiche.
 - Ein Beach-Team
   besteht aus genau zwei Spielern; eine neue Paarung ist ein neues Team.
+- Jede Person steht einmal unter „Teams“ → „Spieler“; ein Paar wird aus zwei
+  Personen gebildet. Gleichnamige schlägt die App zum Zusammenführen vor, außer
+  sie standen schon im selben Spiel. Zusammenführen verknüpft nur die
+  Kennungen, Spiele bleiben unverändert, und es lässt sich wieder trennen.
+- Die Saison wertet wahlweise eine Person über alle Partner aus (Vergleich je
+  Partner, Auswahl eines Partners) oder ein festes Paar.
 - Gespielt wird ein einzelner Satz bis 21 oder zwei Gewinnsätze (21, 21, 15),
   jeweils mit zwei Punkten Abstand.
 - Je Satz wird festgelegt, wer bei jedem Team zuerst aufschlägt. Danach wechseln
@@ -91,7 +98,8 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Andere Dateien im Ordner werden nie verändert, auch nicht die Sicherungen
   anderer Geräte.
 - Ohne automatische Sicherung erinnert die App nach sieben Tagen.
-- Videos sind nicht enthalten, nur Teams, Spiele, Aktionen und Wettbewerbe.
+- Videos sind nicht enthalten, nur Teams, Spiele, Aktionen, Wettbewerbe und
+  Beach-Spieler.
 
 - Beim Import werden Einträge verglichen: Neues und Neueres wird übernommen. Was
   hier neuer ist oder kein Änderungsdatum hat, bleibt, außer man wählt

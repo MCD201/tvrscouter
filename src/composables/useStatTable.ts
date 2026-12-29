@@ -74,11 +74,14 @@ export function useStatTable(source: () => PlayerTableData) {
       }))
   );
 
+  const heading = computed(() =>
+    t(source().byPartner ? "season.partner" : "scout.player")
+  );
   const withMatches = computed(() => source().matches !== undefined);
 
   /** Eine Zeile je Spieler und zuletzt die Summe; leer ohne Aktionen. */
   const rows = computed(() => {
-    const { rows: players, total, matches } = source();
+    const { rows: players, total, matches, byPartner } = source();
     if (!players.length) return [];
     const values = (stats: PlayerStats) =>
       COLUMNS.map(column => column.value(stats));
@@ -87,7 +90,9 @@ export function useStatTable(source: () => PlayerTableData) {
         key: player?.id ?? "none",
         playerId: player?.id ?? null,
         label: player
-          ? `${player.number} ${player.name}`.trim()
+          ? byPartner
+            ? player.name
+            : `${player.number} ${player.name}`.trim()
           : t("common.unknownPlayer"),
         total: false,
         matches: played ?? null,
@@ -106,7 +111,7 @@ export function useStatTable(source: () => PlayerTableData) {
 
   const csvRows = () => [
     [
-      t("scout.player"),
+      heading.value,
       ...(withMatches.value ? [t("nav.matches")] : []),
       ...columns.value.map(({ skill, text, percent }) =>
         [skill && t(`skill.${skill}`), text, percent && "(%)"]
@@ -121,5 +126,5 @@ export function useStatTable(source: () => PlayerTableData) {
     ])
   ];
 
-  return { withMatches, columns, groups, rows, csvRows };
+  return { heading, withMatches, columns, groups, rows, csvRows };
 }

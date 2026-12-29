@@ -71,7 +71,7 @@
           :state="state"
           @show="shownSet = $event"
         />
-        <q-banner v-if="insertion" class="bg-blue-1 q-mb-sm" rounded>
+        <q-banner v-if="insertion" class="bg-primary-soft q-mb-sm" rounded>
           <div class="text-weight-bold">
             {{ t("scout.insertTitle", { n: insertion.set }) }}
           </div>

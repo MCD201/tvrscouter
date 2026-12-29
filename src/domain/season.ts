@@ -153,6 +153,56 @@ export function seasonTable(
   };
 }
 
+export const partnerOf = (
+  { match, side }: TeamMatch,
+  personId: string
+): Player | null =>
+  match.teams[side].players.find(p => p.id !== personId) ?? null;
+
+/** Spiele je Partner, der häufigste zuerst. */
+function byPartner<T extends TeamMatch>(
+  entries: readonly T[],
+  personId: string
+): { partner: Player; entries: T[] }[] {
+  const groups = new Map<string, { partner: Player; entries: T[] }>();
+  for (const entry of entries) {
+    const partner = partnerOf(entry, personId);
+    if (!partner) continue;
+    const group = groups.get(partner.id) ?? { partner, entries: [] };
+    group.entries.push(entry);
+    groups.set(partner.id, group);
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.entries.length - a.entries.length
+  );
+}
+
+export const partners = (entries: readonly TeamMatch[], personId: string) =>
+  byPartner(entries, personId).map(group => group.partner);
+
+/** Statistik einer Person, eine Zeile je Partner. */
+export function partnerTable(
+  entries: readonly TeamMatch[],
+  personId: string
+): PlayerTableData {
+  const own = (entry: TeamMatch) =>
+    actionsOf(entry).filter(a => a.playerId === personId);
+  const played = (list: readonly TeamMatch[]) =>
+    list.filter(entry => own(entry).length > 0).length;
+  return {
+    byPartner: true,
+    rows: byPartner(entries, personId)
+      .map(group => ({
+        player: group.partner,
+        stats: computeStats(group.entries.flatMap(own)),
+        matches: played(group.entries)
+      }))
+      .filter(row => row.matches > 0),
+    total: computeStats(entries.flatMap(own)),
+    matches: played(entries)
+  };
+}
+
 export type ComputedMatch = TeamMatch & { state: MatchState };
 
 /** Beach: eine Zeile je Spieler, null für alle Ballwechsel zusammen. */
@@ -196,6 +246,24 @@ export function sideOutRows(
     setterPosition,
     ...sumRates(all.map(rows => rows[index]!))
   }));
+}
+
+/** Side-out und Breakpunkte einer Person je Partner, zuletzt zusammen. */
+export function partnerSideOuts(
+  entries: readonly ComputedMatch[],
+  personId: string
+): PairRow[] {
+  const ratesOf = (list: readonly ComputedMatch[]) =>
+    sumRates(
+      list.map(({ state, side }) => playerRates(state, side, null, personId))
+    );
+  return [
+    ...byPartner(entries, personId).map(group => ({
+      player: group.partner,
+      ...ratesOf(group.entries)
+    })),
+    { player: null, ...ratesOf(entries) }
+  ];
 }
 
 export const hasSideOutData = (rows: readonly SideOutRow[]) =>

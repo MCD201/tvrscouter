@@ -124,6 +124,8 @@ export interface PlayerTableData {
   rows: PlayerRow[];
   total: PlayerStats;
   matches?: number;
+  /** Beach: Die Zeilen sind Partner derselben Person. */
+  byPartner?: true;
 }
 
 export function sideActions(

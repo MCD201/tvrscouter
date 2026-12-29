@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import { DEFAULT_COMPETITIONS, splitCompetitions } from "@/domain/competitions";
 import { isBeach } from "@/domain/rules";
-import type { Competition, Match, Team } from "@/domain/types";
+import type { Competition, Match, Person, Team } from "@/domain/types";
 
 interface VideoHandle {
   matchId: string;
@@ -21,6 +21,8 @@ class ScouterDb extends Dexie {
 
   settings!: Table<Setting, string>;
   competitions!: Table<Competition, string>;
+  /** Nur Beach; Halle führt Spieler allein im Kader. */
+  persons!: Table<Person, string>;
 
   constructor() {
     super("tvrscouter");
@@ -49,6 +51,7 @@ class ScouterDb extends Dexie {
       await competitions.bulkPut(split.competitions);
       await matches.bulkPut(split.matches);
     });
+    this.version(5).stores({ persons: "id" });
     // Eine neue Datenbank durchläuft keine Upgrades.
     this.on("populate", tx =>
       tx.table("competitions").bulkAdd([...DEFAULT_COMPETITIONS])
