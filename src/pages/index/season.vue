@@ -108,6 +108,13 @@
           </template>
         </section>
 
+        <section v-if="table.total.attack.total" class="q-mb-lg trend">
+          <h2 class="text-subtitle1 q-mt-none q-mb-sm">
+            {{ t("analysis.attack") }} · {{ playerText }}
+          </h2>
+          <AttackTable :entries="selected" :player-id="playerId" />
+        </section>
+
         <section class="q-mb-lg trend">
           <div class="row items-center q-gutter-sm q-mb-sm">
             <h2 class="text-subtitle1 q-my-none">
@@ -211,6 +218,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { exportFile, useQuasar } from "quasar";
+import AttackTable from "@/components/AttackTable.vue";
 import PlayerTable from "@/components/PlayerTable.vue";
 import SideOutTable from "@/components/SideOutTable.vue";
 import TrendChart from "@/components/TrendChart.vue";

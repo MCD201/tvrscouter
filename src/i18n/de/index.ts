@@ -300,7 +300,7 @@ export default {
     against: "gegen {team}",
     attempts: "{n} Versuche",
     noTrend: "Für diese Kennzahl gibt es in diesen Spielen keine Werte.",
-    playerHint: "Klick auf eine Zeile zeigt den Verlauf des Spielers.",
+    playerHint: "Klick auf eine Zeile zeigt Angriff und Verlauf des Spielers.",
     include: "Spiel gegen {team} einbeziehen",
     open: "Auswertung des Spiels öffnen",
     file: "Saison"
@@ -316,8 +316,29 @@ export default {
     points: "Punkte",
     errors: "Fehler"
   },
+  issues: {
+    title: "Bitte prüfen",
+    overrun:
+      "Satz {n} war bei {score} beendet, danach gibt es noch Einträge ({count}).",
+    unfinished:
+      "Satz {n} hat bei {score} keinen Sieger, obwohl ein weiterer Satz folgt.",
+    surplus: "Satz {n} folgt, obwohl das Spiel vorher schon entschieden war.",
+    show: "Satz {n} zeigen"
+  },
   analysis: {
     players: "Spieler",
+    attack: "Angriff",
+    origin: "Herkunft",
+    afterReception: "Nach Annahme",
+    receptionQuality: "Annahme: {quality}",
+    counterAttack: "Gegenangriff",
+    unassigned: "Nicht zugeordnet",
+    withoutType: "Ohne Angriffsart",
+    attempts: "Versuche",
+    noAttacks: "Für diese Auswahl gibt es keine Angriffe.",
+    attackHint:
+      "„Nach Annahme“ ist der erste Angriff direkt nach der eigenen Annahme. Alle weiteren Angriffe und die des aufschlagenden Teams zählen als Gegenangriff.",
+    unassignedHint: "Nicht zugeordnet: Die Annahme davor wurde nicht erfasst.",
     rotation: "Rotation",
     directions: "Richtungen",
     clips: "Videoclips",

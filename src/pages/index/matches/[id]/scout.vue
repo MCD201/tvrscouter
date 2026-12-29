@@ -64,6 +64,13 @@
       </div>
 
       <div class="col-12 col-md-5">
+        <SetWarnings
+          class="q-mb-sm"
+          showable
+          :match="match"
+          :state="state"
+          @show="shownSet = $event"
+        />
         <q-banner v-if="insertion" class="bg-blue-1 q-mb-sm" rounded>
           <div class="text-weight-bold">
             {{ t("scout.insertTitle", { n: insertion.set }) }}
@@ -263,6 +270,7 @@ import ScoutPanel, {
   type Stamp
 } from "@/components/ScoutPanel.vue";
 import BeachSetDialog from "@/components/BeachSetDialog.vue";
+import SetWarnings from "@/components/SetWarnings.vue";
 import SetDialog from "@/components/SetDialog.vue";
 import SubstitutionDialog from "@/components/SubstitutionDialog.vue";
 import { useLabels } from "@/composables/useLabels";

@@ -37,6 +37,10 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
   Abstand.
 - Liberos stehen nicht in der Aufstellung, sind aber immer als Spieler wählbar.
 - Angriffseffizienz = (Punkte − Fehler − geblockt) / Versuche.
+- Angriff nach Annahme ist der erste Angriff eines Teams direkt nach seiner
+  Annahme. Alle späteren Angriffe, auch nach überspielter Annahme oder
+  Blockabpraller, und alle des aufschlagenden Teams sind Gegenangriffe. Fehlt
+  die Annahme beim annehmenden Team, bleibt der Angriff „nicht zugeordnet“.
 - Annahme positiv = `#` und `+`, perfekt = `#`.
 
 ## Beachvolleyball
@@ -110,6 +114,9 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
   Videozeit. Eine von Hand gesetzte Videozeit verschiebt sich beim späteren
   Verknüpfen nicht mehr.
 - Rückgängig und Löschen lassen sich bis zur nächsten Eingabe wiederherstellen.
+- Beim Scouten und in der Auswertung erscheint ein Hinweis, wenn ein Satz nach
+  seinem Ende noch Einträge hat, ein früherer Satz keinen Sieger hat oder ein
+  Satz folgt, obwohl das Spiel schon entschieden war.
 
 ## Auswertung über mehrere Spiele
 
@@ -125,10 +132,16 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 - Spiele der Stufe „Einfach“ zählen mit; bei gemischten Stufen erscheint ein
   Hinweis.
 
+## Angriffe auswerten
+
+- Im Reiter „Angriff“ eines Spiels und unter „Saison“, für das Team oder einen
+  Spieler: nach Annahme (auch je Annahmequalität), Gegenangriff und Angriffsart.
+- Angriffsarten gibt es nur in der Stufe „Detailliert“.
+
 ## Weitergeben
 
 - CSV: Spielertabelle des gewählten Teams und Satzes, für deutsches Excel.
-- Drucken / PDF: Spielertabellen und Rotation aller erfassten Teams.
+- Drucken / PDF: Spielertabellen, Angriff und Rotation aller erfassten Teams.
 
 ## Live erfassen und Video später verknüpfen
 
