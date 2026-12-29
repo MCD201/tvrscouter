@@ -28,7 +28,8 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Punkt für das eigene Team: `#` bei Aufschlag, Angriff und Block.
 - Punkt für den Gegner: `=` bei jeder Aktion und `/` (geblockt) beim Angriff.
 - Zwei Seiten derselben Ballberührung (Ass und Annahmefehler, geblockter Angriff
-  und Blockpunkt, Angriffspunkt und Abwehrfehler) zählen nur einen Punkt.
+  und Blockpunkt, Angriffspunkt und Abwehrfehler) zählen nur einen Punkt,
+  egal in welcher Reihenfolge sie erfasst werden.
 - Wer den Aufschlag zurückgewinnt, rotiert. „Läufer n“ ist die Position des
   Zuspielers. Beim Doppelwechsel gilt der eingewechselte Zuspieler (Position
   „Zuspiel“ im Kader).
