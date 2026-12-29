@@ -98,7 +98,11 @@ const $q = useQuasar();
 const data = useDataStore();
 const backup = useBackupStore();
 const open = ref(false);
-const selected = ref<Match | null>(null);
+const selectedId = ref<string | null>(null);
+// Über die Kennung, weil ein anderer Tab das Spiel ersetzen kann.
+const selected = computed(
+  () => data.matches.find(m => m.id === selectedId.value) ?? null
+);
 
 const rows = computed(() =>
   [...data.matches]
@@ -112,7 +116,7 @@ const title = (match: Match) =>
 const formatDate = (date: string) => date.split("-").reverse().join(".");
 
 function edit(match: Match | null) {
-  selected.value = match;
+  selectedId.value = match?.id ?? null;
   open.value = true;
 }
 

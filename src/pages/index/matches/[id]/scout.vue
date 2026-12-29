@@ -31,7 +31,7 @@
               dense
               no-caps
               icon="undo"
-              :disable="!currentEvents.length"
+              :disable="!undoId"
               :label="t('scout.undo')"
               @click="undo"
             />
@@ -42,6 +42,8 @@
             :match="match"
             :state="state"
             :set="shownSet"
+            :insertion="insertion?.set === shownSet ? insertion : null"
+            @insert="startInsert"
             @seek="time => video?.seek(time - 2)"
             @sync="sync"
             @edit="editing = $event"
@@ -51,6 +53,21 @@
       </div>
 
       <div class="col-12 col-md-5">
+        <q-banner v-if="insertion" class="bg-blue-1 q-mb-sm" rounded>
+          <div class="text-weight-bold">
+            {{ t("scout.insertTitle", { n: insertion.set }) }}
+          </div>
+          {{ t("scout.insertHint") }}
+          <template #action>
+            <q-btn
+              flat
+              no-caps
+              color="primary"
+              :label="t('scout.insertDone')"
+              @click="stopInsert"
+            />
+          </template>
+        </q-banner>
         <q-card flat bordered>
           <q-card-section>
             <div class="row items-center no-wrap text-center">
@@ -135,6 +152,10 @@
                 @click="substituting = true"
               />
             </div>
+          </q-card-section>
+
+          <q-card-section v-else-if="insertion" class="text-center">
+            {{ t("scout.insertSetOver") }}
           </q-card-section>
 
           <q-card-section v-else class="text-center q-gutter-y-md">
@@ -230,6 +251,12 @@ import ScoutPanel, {
 import SetDialog from "@/components/SetDialog.vue";
 import SubstitutionDialog from "@/components/SubstitutionDialog.vue";
 import { useDataStore } from "@/stores/data";
+import {
+  insertEvent,
+  matchUntil,
+  previousId,
+  type InsertPoint
+} from "@/domain/insert";
 import { computeMatch } from "@/domain/rally";
 import { SIDES } from "@/domain/types";
 import type {
@@ -275,9 +302,29 @@ const state = computed(() =>
         contexts: new Map()
       }
 );
-const current = computed(() => state.value.sets.at(-1) ?? null);
+
+/** Gesetzt, solange nachgetragen wird; `added` sind die neuen Einträge. */
+const insertion = ref<(InsertPoint & { added: string[] }) | null>(null);
+
+/** Stand, an dem die nächste Eingabe ansetzt. */
+const current = computed(() => {
+  const point = insertion.value;
+  if (!match.value || !point) return state.value.sets.at(-1) ?? null;
+  return (
+    computeMatch(matchUntil(match.value, point)).sets.find(
+      s => s.number === point.set
+    ) ?? null
+  );
+});
 const currentEvents = computed(
   () => match.value?.events.filter(e => e.set === current.value?.number) ?? []
+);
+
+/** Beim Nachtragen nur Nachgetragenes, nie das Ende des Satzes. */
+const undoId = computed(() =>
+  insertion.value
+    ? insertion.value.added.at(-1)
+    : currentEvents.value.at(-1)?.id
 );
 
 const shownSet = ref(match.value?.sets.length ?? 1);
@@ -302,7 +349,47 @@ const clock = (): Stamp => ({
 });
 
 function append(event: MatchEvent) {
-  match.value?.events.push(event);
+  if (!match.value) return;
+  if (insertion.value) {
+    insertEvent(match.value, insertion.value, event);
+    insertion.value.afterId = event.id;
+    insertion.value.added.push(event.id);
+  } else {
+    match.value.events.push(event);
+  }
+  save();
+}
+
+function startInsert(afterId: string | null) {
+  insertion.value = { set: shownSet.value, afterId, added: [] };
+  panel.value?.reset();
+  const time = match.value?.events.find(e => e.id === afterId)?.videoTime;
+  if (typeof time === "number") video.value?.seek(time);
+}
+
+function stopInsert() {
+  insertion.value = null;
+  panel.value?.reset();
+}
+
+// Ein anderer Tab kann die Stelle entfernt haben.
+watch(match, value => {
+  const point = insertion.value;
+  if (!point) return;
+  const exists = point.afterId
+    ? value?.events.some(e => e.id === point.afterId)
+    : value?.sets.some(s => s.number === point.set);
+  if (!exists) stopInsert();
+});
+
+function dropEvent(id: string) {
+  if (!match.value) return;
+  const point = insertion.value;
+  if (point) {
+    if (point.afterId === id) point.afterId = previousId(match.value, id);
+    point.added = point.added.filter(x => x !== id);
+  }
+  match.value.events = match.value.events.filter(e => e.id !== id);
   save();
 }
 
@@ -332,18 +419,13 @@ function substitute(side: Side, outId: string, inId: string) {
 }
 
 function undo() {
-  const last = currentEvents.value.at(-1);
-  if (!match.value || !last) return;
-  match.value.events = match.value.events.filter(e => e.id !== last.id);
-  save();
+  if (undoId.value) dropEvent(undoId.value);
 }
 
 function removeEvent(id: string) {
-  $q.dialog({ message: t("scout.deleteConfirm"), cancel: true }).onOk(() => {
-    if (!match.value) return;
-    match.value.events = match.value.events.filter(e => e.id !== id);
-    save();
-  });
+  $q.dialog({ message: t("scout.deleteConfirm"), cancel: true }).onOk(() =>
+    dropEvent(id)
+  );
 }
 
 function replaceAction(action: ActionEvent) {
@@ -382,6 +464,7 @@ function saveSet(setup: SetSetup) {
 }
 
 function removeSet() {
+  insertion.value = null;
   match.value?.sets.pop();
   setOpen.value = false;
   save();
@@ -419,6 +502,12 @@ function handleKey(event: KeyboardEvent): boolean {
       }
       return true;
     }
+  }
+  if (event.key === "Escape") {
+    if (panel.value?.handleKey(event.key)) return true;
+    if (!insertion.value) return false;
+    stopInsert();
+    return true;
   }
   if (!panel.value) return false;
   if (event.key.toLowerCase() === "p") {

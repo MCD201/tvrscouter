@@ -21,6 +21,8 @@ export interface Player {
 
 export interface Team {
   id: string;
+  /** Letzte Änderung (ms seit 1970); fehlt bei Daten älterer Versionen. */
+  updatedAt?: number;
   name: string;
   players: Player[];
 }
@@ -83,6 +85,8 @@ export type MatchEvent = ActionEvent | PointEvent | SubstitutionEvent;
 
 export interface Match {
   id: string;
+  /** Wie bei Team. */
+  updatedAt?: number;
   date: string;
   /** Kopie der Kader, damit alte Spiele von Kaderänderungen unberührt bleiben. */
   teams: Record<Side, Team>;

@@ -8,6 +8,8 @@ export default {
     all: "Alle",
     unknownPlayer: "Ohne Spieler",
     notFound: "Dieses Spiel gibt es nicht (mehr).",
+    conflict:
+      "In einem anderen Tab geändert. Deine letzte Änderung wurde nicht gespeichert, bitte wiederhole sie.",
     saveFailed: "Speichern fehlgeschlagen. Bitte eine Sicherung exportieren."
   },
   update: {
@@ -45,8 +47,17 @@ export default {
     never: "Noch nie gesichert",
     export: "Sicherung exportieren",
     import: "Sicherung importieren",
-    confirm:
-      "{teams} Teams und {matches} Spiele importieren? Vorhandene Einträge mit gleicher Kennung werden überschrieben.",
+    plan: {
+      added: "Neu: {teams} Teams, {matches} Spiele.",
+      newer: "In der Sicherung neuer: {teams} Teams, {matches} Spiele.",
+      conflicts:
+        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele."
+    },
+    keep: "Diese hier behalten",
+    replace: "Durch die Sicherung ersetzen",
+    upToDate: "Alles aus dieser Sicherung ist schon vorhanden.",
+    snapshotFailed:
+      "Import abgebrochen: Der bisherige Stand konnte nicht gesichert werden.",
     done: "Import abgeschlossen.",
     invalid: "Die Datei ist keine gültige TVRScouter-Sicherung."
   },
@@ -174,6 +185,14 @@ export default {
     in: "Rein",
     undo: "Rückgängig",
     log: "Aktionen",
+    insertAfter: "Danach nachtragen",
+    insertStart: "Am Satzanfang nachtragen",
+    insertHere: "Hier wird nachgetragen",
+    insertTitle: "Nachtragen in Satz {n}",
+    insertHint:
+      "Spielstand und Aufstellung gelten für die markierte Stelle. Mit Video vorher zur Aktion spulen.",
+    insertDone: "Fertig",
+    insertSetOver: "An dieser Stelle ist der Satz schon beendet.",
     emptyLog: "Noch keine Aktionen in diesem Satz.",
     pointEvent: "Punkt",
     subEvent: "{out} → {in}",
@@ -201,7 +220,7 @@ export default {
     seek: "5 Sekunden zurück oder vor",
     rate: "Langsamer oder schneller",
     undo: "Letzten Eintrag rückgängig machen",
-    escape: "Eingabe verwerfen"
+    escape: "Eingabe verwerfen, sonst Nachtragen beenden"
   },
   video: {
     choose: "Videodatei wählen",

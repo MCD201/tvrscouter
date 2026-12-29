@@ -312,6 +312,7 @@ function handleKey(key: string): boolean {
     return true;
   }
   if (key === "Escape") {
+    if (!draft.value.stamp) return false;
     reset();
     return true;
   }
@@ -345,7 +346,7 @@ function handleKey(key: string): boolean {
   return false;
 }
 
-defineExpose({ handleKey, side });
+defineExpose({ handleKey, reset, side });
 </script>
 
 <style scoped lang="scss">

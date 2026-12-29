@@ -177,18 +177,20 @@ export const useBackupStore = defineStore("backup", () => {
   }
 
   /** Eigener Stand vor dem Löschen, den die Tagessicherung nicht ersetzt. */
-  async function snapshot() {
-    if (handle) await run(true);
+  async function snapshot(): Promise<boolean> {
+    return handle ? run(true) : false;
   }
 
-  async function exportManually() {
+  async function exportManually(): Promise<boolean> {
     const backup = createBackup(data.teams, data.matches);
     const ok = exportFile(
       `tvrscouter-${backup.exportedAt.slice(0, 10)}.json`,
       JSON.stringify(backup),
       "application/json"
     );
-    if (ok === true) await setLastAt();
+    if (ok !== true) return false;
+    await setLastAt();
+    return true;
   }
 
   return {
