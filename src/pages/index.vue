@@ -1,94 +1,111 @@
 <template>
-  <q-layout view="lHh Lpr lFf">
+  <q-layout view="hHh lpR fFf">
     <q-header elevated>
       <q-toolbar>
-        <q-btn
-          flat
-          dense
-          round
-          icon="menu"
-          aria-label="Menu"
-          @click="toggleLeftDrawer"
+        <q-toolbar-title shrink>TVRScouter</q-toolbar-title>
+        <q-tabs no-caps shrink inline-label>
+          <q-route-tab
+            to="/"
+            exact
+            icon="sports_volleyball"
+            :label="t('nav.matches')"
+          />
+          <q-route-tab to="/teams" icon="groups" :label="t('nav.teams')" />
+        </q-tabs>
+        <q-space />
+        <q-btn-dropdown flat no-caps icon="save" :label="t('backup.menu')">
+          <q-list>
+            <q-item v-close-popup clickable @click="exportBackup">
+              <q-item-section>{{ t("backup.export") }}</q-item-section>
+            </q-item>
+            <q-item v-close-popup clickable @click="input?.click()">
+              <q-item-section>{{ t("backup.import") }}</q-item-section>
+            </q-item>
+          </q-list>
+        </q-btn-dropdown>
+        <input
+          ref="input"
+          type="file"
+          accept=".json,application/json"
+          hidden
+          @change="importBackup"
         />
-
-        <q-toolbar-title> Quasar App </q-toolbar-title>
-
-        <div>Quasar v{{ $q.version }}</div>
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="leftDrawerOpen" show-if-above bordered>
-      <q-list>
-        <q-item-label header> Essential Links </q-item-label>
-
-        <EssentialLink
-          v-for="link in linksList"
-          :key="link.label"
-          v-bind="link"
-        />
-      </q-list>
-    </q-drawer>
-
     <q-page-container>
-      <router-view />
+      <router-view v-if="ready" />
     </q-page-container>
   </q-layout>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import EssentialLink, {
-  type EssentialLinkProps
-} from "@/components/EssentialLink.vue";
+import { onMounted, ref, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
+import { exportFile, useQuasar } from "quasar";
+import { useDataStore } from "@/stores/data";
+import { onUpdateAvailable } from "@/composables/appUpdate";
+import { createBackup, parseBackup } from "@/domain/backup";
 
-const linksList: EssentialLinkProps[] = [
-  {
-    label: "Docs",
-    caption: "quasar.dev",
-    icon: "school",
-    link: "https://quasar.dev"
-  },
-  {
-    label: "GitHub",
-    caption: "github.com/quasarframework",
-    icon: "code",
-    link: "https://github.com/quasarframework"
-  },
-  {
-    label: "Discord Chat Channel",
-    caption: "chat.quasar.dev",
-    icon: "chat",
-    link: "https://chat.quasar.dev"
-  },
-  {
-    label: "Forum",
-    caption: "forum.quasar.dev",
-    icon: "record_voice_over",
-    link: "https://forum.quasar.dev"
-  },
-  {
-    label: "Twitter",
-    caption: "@quasarframework",
-    icon: "rss_feed",
-    link: "https://twitter.quasar.dev"
-  },
-  {
-    label: "Facebook",
-    caption: "@QuasarFramework",
-    icon: "public",
-    link: "https://facebook.quasar.dev"
-  },
-  {
-    label: "Quasar Awesome",
-    caption: "Community Quasar projects",
-    icon: "favorite",
-    link: "https://awesome.quasar.dev"
+const { t } = useI18n();
+const $q = useQuasar();
+const data = useDataStore();
+const ready = ref(false);
+onUpdateAvailable(apply => {
+  $q.notify({
+    message: t("update.available"),
+    timeout: 0,
+    position: "top",
+    actions: [
+      {
+        label: t("update.reload"),
+        color: "yellow",
+        noCaps: true,
+        handler: apply
+      },
+      { label: t("update.later"), color: "white", noCaps: true }
+    ]
+  });
+});
+
+const input = useTemplateRef<HTMLInputElement>("input");
+
+onMounted(async () => {
+  await data.load();
+  ready.value = true;
+  // Ohne Zusage darf der Browser lokale Daten bei Platzmangel löschen.
+  await navigator.storage?.persist?.();
+});
+
+function exportBackup() {
+  const backup = createBackup(data.teams, data.matches);
+  exportFile(
+    `tvrscouter-${backup.exportedAt.slice(0, 10)}.json`,
+    JSON.stringify(backup),
+    "application/json"
+  );
+}
+
+async function importBackup() {
+  const file = input.value?.files?.[0];
+  if (!file || !input.value) return;
+  const backup = parseBackup(await file.text());
+  input.value.value = "";
+  if (!backup) {
+    $q.notify({ type: "negative", message: t("backup.invalid") });
+    return;
   }
-];
-
-const leftDrawerOpen = ref(false);
-
-function toggleLeftDrawer() {
-  leftDrawerOpen.value = !leftDrawerOpen.value;
+  $q.dialog({
+    title: t("backup.import"),
+    message: t("backup.confirm", {
+      teams: backup.teams.length,
+      matches: backup.matches.length
+    }),
+    cancel: true
+  }).onOk(async () => {
+    if (await data.importBackup(backup)) {
+      $q.notify({ type: "positive", message: t("backup.done") });
+    }
+  });
 }
 </script>

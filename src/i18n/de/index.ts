@@ -1,0 +1,236 @@
+export default {
+  common: {
+    save: "Speichern",
+    cancel: "Abbrechen",
+    delete: "Löschen",
+    edit: "Bearbeiten",
+    close: "Schließen",
+    all: "Alle",
+    unknownPlayer: "Ohne Spieler",
+    notFound: "Dieses Spiel gibt es nicht (mehr).",
+    saveFailed: "Speichern fehlgeschlagen. Bitte eine Sicherung exportieren."
+  },
+  update: {
+    available: "Eine neue Version ist verfügbar.",
+    reload: "Jetzt aktualisieren",
+    later: "Später"
+  },
+  nav: {
+    matches: "Spiele",
+    teams: "Teams",
+    scout: "Scouten",
+    analysis: "Auswertung"
+  },
+  backup: {
+    menu: "Datensicherung",
+    export: "Sicherung exportieren",
+    import: "Sicherung importieren",
+    confirm:
+      "{teams} Teams und {matches} Spiele importieren? Vorhandene Einträge mit gleicher Kennung werden überschrieben.",
+    done: "Import abgeschlossen.",
+    invalid: "Die Datei ist keine gültige TVRScouter-Sicherung."
+  },
+  side: { home: "Heim", away: "Gast" },
+  position: {
+    S: "Zuspiel",
+    OH: "Außenangriff",
+    MB: "Mittelblock",
+    OP: "Diagonal",
+    L: "Libero"
+  },
+  level: { simple: "Einfach", medium: "Mittel", detailed: "Detailliert" },
+  skill: {
+    serve: "Aufschlag",
+    receive: "Annahme",
+    set: "Zuspiel",
+    attack: "Angriff",
+    block: "Block",
+    dig: "Abwehr"
+  },
+  attackType: { hard: "Hart", roll: "Leger", tip: "Finte" },
+  quality: {
+    serve: {
+      perfect: "Ass",
+      good: "Sehr gut",
+      ok: "Neutral",
+      poor: "Schwach",
+      slash: "Überspielt",
+      error: "Fehler"
+    },
+    receive: {
+      perfect: "Perfekt",
+      good: "Gut",
+      ok: "Neutral",
+      poor: "Schwach",
+      slash: "Überspielt",
+      error: "Fehler"
+    },
+    set: {
+      perfect: "Perfekt",
+      good: "Gut",
+      ok: "Neutral",
+      poor: "Schwach",
+      slash: "",
+      error: "Fehler"
+    },
+    attack: {
+      perfect: "Punkt",
+      good: "Druckvoll",
+      ok: "Neutral",
+      poor: "Schwach",
+      slash: "Geblockt",
+      error: "Fehler"
+    },
+    block: {
+      perfect: "Punkt",
+      good: "Gut",
+      ok: "Neutral",
+      poor: "Schwach",
+      slash: "",
+      error: "Fehler"
+    },
+    dig: {
+      perfect: "Perfekt",
+      good: "Gut",
+      ok: "Neutral",
+      poor: "Schwach",
+      slash: "",
+      error: "Fehler"
+    }
+  },
+  teams: {
+    title: "Teams",
+    add: "Team anlegen",
+    empty: "Noch keine Teams. Lege zuerst die beteiligten Mannschaften an.",
+    name: "Teamname",
+    players: "Kader",
+    playerCount: "{n} Spieler",
+    addPlayer: "Spieler hinzufügen",
+    number: "Nr.",
+    playerName: "Name",
+    position: "Position",
+    duplicate:
+      "Trikotnummern müssen eindeutig sein und zwischen 1 und 99 liegen.",
+    deleteConfirm:
+      "Team „{name}“ löschen? Bereits angelegte Spiele bleiben erhalten."
+  },
+  matches: {
+    title: "Spiele",
+    add: "Spiel anlegen",
+    editTitle: "Spiel bearbeiten",
+    empty: "Noch keine Spiele angelegt.",
+    needTeams: "Für ein Spiel werden zwei Teams benötigt.",
+    date: "Datum",
+    home: "Heimteam",
+    away: "Gastteam",
+    bestOf: "Modus",
+    bestOf3: "2 Gewinnsätze",
+    bestOf5: "3 Gewinnsätze",
+    level: "Detailtiefe",
+    scouted: "Im Detail erfassen",
+    both: "Beide Teams",
+    refresh: "Kader aus Teamverwaltung übernehmen",
+    refreshed: "Kader aktualisiert.",
+    deleteConfirm: "Spiel „{name}“ mit allen Aktionen löschen?"
+  },
+  set: {
+    label: "Satz {n}",
+    start: "Satz {n} starten",
+    edit: "Aufstellung",
+    firstServe: "Erster Aufschlag",
+    setter: "Zuspieler (Läufer)",
+    lineupHint: "Startaufstellung, Position 1 schlägt zuerst auf.",
+    duplicate: "Ein Spieler steht mehrfach in der Aufstellung.",
+    noSetter: "Ohne Zuspieler gibt es keine Rotationsanalyse.",
+    remove: "Leeren Satz entfernen",
+    won: "Satz an {team}",
+    matchWon: "Spiel an {team}"
+  },
+  scout: {
+    rotation: "Läufer {n}",
+    point: "Punkt {team}",
+    substitution: "Wechsel",
+    out: "Raus",
+    in: "Rein",
+    undo: "Rückgängig",
+    log: "Aktionen",
+    emptyLog: "Noch keine Aktionen in diesem Satz.",
+    pointEvent: "Punkt",
+    subEvent: "{out} → {in}",
+    zones: "Zonen: {start} → {end}",
+    zonesHint: "Start links, Ziel rechts anklicken",
+    shortcuts: "Tastenkürzel",
+    editAction: "Aktion bearbeiten",
+    player: "Spieler",
+    skill: "Aktion",
+    quality: "Bewertung",
+    deleteConfirm:
+      "Eintrag löschen? Spielstand und Rotation werden neu berechnet.",
+    sync: "Aktuelle Videostelle zuordnen",
+    synced: "Diese und folgende Live-Aktionen sind mit dem Video verknüpft."
+  },
+  keys: {
+    player: "Spieler wählen",
+    side: "Team wechseln",
+    skills: "Aufschlag, Annahme, Zuspiel, Angriff, Block, Abwehr",
+    quality: "Bewertung von # bis = (speichert die Aktion)",
+    type: "Angriffsart: hart, leger, Finte",
+    zones: "Nach der Aktionstaste: Start- und Zielzone",
+    point: "Punkt ohne Aktion für das gewählte Team",
+    play: "Video abspielen oder anhalten",
+    seek: "5 Sekunden zurück oder vor",
+    rate: "Langsamer oder schneller",
+    undo: "Letzten Eintrag rückgängig machen",
+    escape: "Eingabe verwerfen"
+  },
+  video: {
+    choose: "Videodatei wählen",
+    youtube: "YouTube-Link",
+    youtubeInvalid: "Kein gültiger YouTube-Link.",
+    apply: "Übernehmen",
+    reconnect: "„{name}“ wieder verbinden",
+    live: "Ohne Video werden die Aktionen live mit Uhrzeit erfasst. Das Video lässt sich später verknüpfen.",
+    remove: "Video entfernen",
+    failed: "Das Video konnte nicht geladen werden.",
+    speed: "Tempo"
+  },
+  analysis: {
+    players: "Spieler",
+    rotation: "Rotation",
+    directions: "Richtungen",
+    clips: "Videoclips",
+    set: "Satz",
+    team: "Team",
+    points: "Pkt.",
+    errors: "Fehler",
+    total: "Ges.",
+    aces: "Asse",
+    positive: "Positiv",
+    perfect: "Perfekt",
+    kills: "Pkt.",
+    blocked: "Gebl.",
+    killRate: "Quote",
+    efficiency: "Effizienz",
+    sum: "Gesamt",
+    empty: "Für diese Auswahl gibt es keine Aktionen.",
+    playerHint: "Klick auf eine Zeile zeigt die Videoclips.",
+    setterPosition: "Läufer",
+    sideOut: "Side-out",
+    breakPoint: "Breakpunkt",
+    ofTotal: "{part} von {total}",
+    noRotation:
+      "Keine Rotationsdaten. Dafür müssen Aufstellung und Zuspieler eingetragen sein.",
+    from: "Von Zone",
+    to: "In Zone",
+    count: "Anzahl",
+    withoutZones: "{n} Aktionen ohne vollständige Zonen sind nicht enthalten.",
+    noDirections:
+      "Keine Zonen erfasst. Zonen gibt es in der Stufe „Detailliert“.",
+    before: "Vorlauf (s)",
+    after: "Nachlauf (s)",
+    playAll: "Alle abspielen",
+    stop: "Stopp",
+    noTime: "Ohne Videozeit",
+    clipCount: "{n} Clips"
+  }
+};

@@ -1,23 +1,123 @@
 <template>
-  <q-page class="flex flex-center">
-    <div class="column items-center">
-      <img
-        alt="Quasar logo"
-        src="~@/assets/quasar-logo-vertical.svg"
-        style="width: 200px; height: 200px"
-      />
-
+  <q-page padding class="page">
+    <div class="row items-center q-mb-md">
+      <h1 class="text-h5 q-my-none">{{ t("matches.title") }}</h1>
+      <q-space />
       <q-btn
-        class="q-mt-md"
         color="primary"
-        to="/second"
-        label="Go to Second Page"
         no-caps
+        icon="add"
+        :disable="data.teams.length < 2"
+        :label="t('matches.add')"
+        @click="edit(null)"
       />
     </div>
+
+    <q-banner v-if="data.teams.length < 2" class="bg-blue-1 q-mb-md" rounded>
+      {{ t("matches.needTeams") }}
+      <template #action>
+        <q-btn
+          flat
+          no-caps
+          color="primary"
+          to="/teams"
+          :label="t('teams.add')"
+        />
+      </template>
+    </q-banner>
+
+    <p v-if="rows.length === 0" class="text-grey-8">{{ t("matches.empty") }}</p>
+    <q-list v-else bordered separator>
+      <q-item v-for="{ match, state } in rows" :key="match.id">
+        <q-item-section>
+          <q-item-label class="text-subtitle1">{{ title(match) }}</q-item-label>
+          <q-item-label caption>
+            {{ formatDate(match.date) }} · {{ t(`level.${match.detailLevel}`) }}
+          </q-item-label>
+        </q-item-section>
+        <q-item-section side class="text-black">
+          <div class="text-h6">
+            {{ state.setsWon.home }} : {{ state.setsWon.away }}
+          </div>
+          <div class="text-caption">
+            {{
+              state.sets.map(s => `${s.score.home}:${s.score.away}`).join(", ")
+            }}
+          </div>
+        </q-item-section>
+        <q-item-section side>
+          <div class="row q-gutter-xs">
+            <q-btn
+              color="primary"
+              no-caps
+              :to="`/matches/${match.id}/scout`"
+              :label="t('nav.scout')"
+            />
+            <q-btn
+              outline
+              color="primary"
+              no-caps
+              :to="`/matches/${match.id}/analysis`"
+              :label="t('nav.analysis')"
+            />
+            <q-btn
+              flat
+              round
+              icon="edit"
+              :aria-label="t('common.edit')"
+              @click="edit(match)"
+            />
+            <q-btn
+              flat
+              round
+              icon="delete"
+              :aria-label="t('common.delete')"
+              @click="remove(match)"
+            />
+          </div>
+        </q-item-section>
+      </q-item>
+    </q-list>
+
+    <MatchDialog v-model="open" :match="selected" />
   </q-page>
 </template>
 
 <script setup lang="ts">
-//
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { useQuasar } from "quasar";
+import MatchDialog from "@/components/MatchDialog.vue";
+import { useDataStore } from "@/stores/data";
+import { computeMatch } from "@/domain/rally";
+import type { Match } from "@/domain/types";
+
+const { t } = useI18n();
+const $q = useQuasar();
+const data = useDataStore();
+const open = ref(false);
+const selected = ref<Match | null>(null);
+
+const rows = computed(() =>
+  [...data.matches]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(match => ({ match, state: computeMatch(match) }))
+);
+
+const title = (match: Match) =>
+  `${match.teams.home.name} – ${match.teams.away.name}`;
+
+const formatDate = (date: string) => date.split("-").reverse().join(".");
+
+function edit(match: Match | null) {
+  selected.value = match;
+  open.value = true;
+}
+
+function remove(match: Match) {
+  $q.dialog({
+    message: t("matches.deleteConfirm", { name: title(match) }),
+    cancel: true
+  }).onOk(() => void data.deleteMatch(match.id));
+}
 </script>

@@ -48,7 +48,8 @@ export default defineConfig(ctx => {
       vueRouterMode: "hash", // available values: 'hash', 'history'
       // vueRouterBase,
 
-      // publicPath: '/',
+      // Unterordner beim Hosting, z. B. "/tvrscouter/" auf GitHub Pages
+      publicPath: process.env.PUBLIC_PATH ?? "/",
       // define: {},
       // defineEnv: {}
       // ignorePublicFolder: true,
@@ -94,7 +95,7 @@ export default defineConfig(ctx => {
       config: {},
 
       // iconSet: 'material-icons', // Quasar icon set
-      // lang: 'en-US', // Quasar language pack
+      lang: "de", // Quasar language pack
 
       // For special cases outside of where the auto-import strategy can have an impact
       // (like functional components as one of the examples),
@@ -104,7 +105,7 @@ export default defineConfig(ctx => {
       // directives: [],
 
       // Quasar plugins
-      plugins: []
+      plugins: ["Dialog", "Notify"]
     },
 
     // animations: 'all', // --- includes all animations
@@ -181,14 +182,18 @@ export default defineConfig(ctx => {
 
     // https://v2.quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa
     pwa: {
-      workboxMode: "GenerateSW" // 'GenerateSW' or 'InjectManifest'
+      workboxMode: "GenerateSW", // 'GenerateSW' or 'InjectManifest'
       // swFilename: 'sw.js',
       // manifestFilename: 'manifest.json',
       // extendPWAManifestJson (json) {},
       // useCredentialsForManifestTag: true,
       // injectPWAMetaTags: false,
       // extendPWACustomSWConf (rolldownConf) {},
-      // extendPWAGenerateSWOptions (cfg) {},
+      extendPWAGenerateSWOptions(cfg) {
+        // Neue Versionen warten, bis der Nutzer zustimmt (register-sw.ts):
+        // kein Austausch der App mitten im Scouten.
+        cfg.skipWaiting = false;
+      }
       // extendPWAInjectManifestOptions (cfg) {},
       // extendPWASwTsConfig (tsConfig) {}
     },
