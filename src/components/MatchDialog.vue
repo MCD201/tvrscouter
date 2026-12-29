@@ -1,0 +1,189 @@
+<template>
+  <q-dialog v-model="open" persistent @before-show="reset">
+    <q-card style="width: 560px; max-width: 95vw">
+      <q-form @submit="save">
+        <q-card-section class="text-h6">
+          {{ match ? t("matches.editTitle") : t("matches.add") }}
+        </q-card-section>
+        <q-card-section class="q-gutter-y-md q-pt-none">
+          <div v-if="!match" class="row q-col-gutter-sm">
+            <q-select
+              v-for="side in SIDES"
+              :key="side"
+              v-model="form[side]"
+              class="col"
+              outlined
+              emit-value
+              map-options
+              :options="teamOptions"
+              :label="t(`matches.${side}`)"
+            />
+          </div>
+          <q-input
+            v-model="form.date"
+            outlined
+            stack-label
+            type="date"
+            :label="t('matches.date')"
+          />
+          <div v-for="group in groups" :key="group.key">
+            <div class="text-caption text-grey-8">{{ group.label }}</div>
+            <q-btn-toggle
+              v-model="form[group.key]"
+              no-caps
+              spread
+              unelevated
+              color="grey-3"
+              text-color="black"
+              toggle-color="primary"
+              :options="group.options"
+            />
+          </div>
+          <q-btn
+            v-if="match"
+            flat
+            no-caps
+            color="primary"
+            icon="sync"
+            :label="t('matches.refresh')"
+            @click="refreshRosters"
+          />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn v-close-popup flat no-caps :label="t('common.cancel')" />
+          <q-btn
+            color="primary"
+            no-caps
+            type="submit"
+            :disable="!valid"
+            :label="t('common.save')"
+          />
+        </q-card-actions>
+      </q-form>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { date, uid, useQuasar } from "quasar";
+import { useDataStore } from "@/stores/data";
+import { SIDES } from "@/domain/types";
+import type { DetailLevel, Match, Side, Team } from "@/domain/types";
+
+const props = defineProps<{ match: Match | null }>();
+const open = defineModel<boolean>({ required: true });
+
+const { t } = useI18n();
+const $q = useQuasar();
+const data = useDataStore();
+
+interface Form {
+  home: string | null;
+  away: string | null;
+  date: string;
+  bestOf: 3 | 5;
+  detailLevel: DetailLevel;
+  scouted: Side | "both";
+}
+
+const initial = (): Form => ({
+  home: props.match?.teams.home.id ?? null,
+  away: props.match?.teams.away.id ?? null,
+  date: props.match?.date ?? date.formatDate(Date.now(), "YYYY-MM-DD"),
+  bestOf: props.match?.bestOf ?? 5,
+  detailLevel: props.match?.detailLevel ?? "medium",
+  scouted: props.match?.scouted ?? "both"
+});
+const form = ref<Form>(initial());
+
+const teamOptions = computed(() =>
+  data.teams.map(team => ({ label: team.name, value: team.id }))
+);
+
+const groups = computed(() => [
+  {
+    key: "bestOf" as const,
+    label: t("matches.bestOf"),
+    options: [
+      { label: t("matches.bestOf3"), value: 3 },
+      { label: t("matches.bestOf5"), value: 5 }
+    ]
+  },
+  {
+    key: "detailLevel" as const,
+    label: t("matches.level"),
+    options: (["simple", "medium", "detailed"] as const).map(value => ({
+      label: t(`level.${value}`),
+      value
+    }))
+  },
+  {
+    key: "scouted" as const,
+    label: t("matches.scouted"),
+    options: [
+      { label: t("matches.both"), value: "both" },
+      { label: t("side.home"), value: "home" },
+      { label: t("side.away"), value: "away" }
+    ]
+  }
+]);
+
+const valid = computed(
+  () =>
+    !!form.value.date &&
+    !!form.value.home &&
+    !!form.value.away &&
+    form.value.home !== form.value.away
+);
+
+function reset() {
+  form.value = initial();
+}
+
+const copy = (team: Team): Team => ({
+  ...team,
+  players: team.players.map(p => ({ ...p }))
+});
+
+async function save() {
+  const { home, away, ...settings } = form.value;
+  let match: Match;
+  if (props.match) {
+    match = Object.assign(props.match, settings);
+  } else {
+    const homeTeam = data.teams.find(x => x.id === home);
+    const awayTeam = data.teams.find(x => x.id === away);
+    if (!homeTeam || !awayTeam) return;
+    match = {
+      ...settings,
+      id: uid(),
+      teams: { home: copy(homeTeam), away: copy(awayTeam) },
+      video: null,
+      sets: [],
+      events: []
+    };
+  }
+  if (await data.saveMatch(match)) open.value = false;
+}
+
+/** Übernimmt neue und geänderte Spieler; entfernte bleiben im Spiel erhalten. */
+async function refreshRosters() {
+  const match = props.match;
+  if (!match) return;
+  for (const side of SIDES) {
+    const current = data.teams.find(x => x.id === match.teams[side].id);
+    if (!current) continue;
+    const next = copy(current);
+    const known = new Set(next.players.map(p => p.id));
+    next.players.push(
+      ...match.teams[side].players.filter(p => !known.has(p.id))
+    );
+    match.teams[side] = next;
+  }
+  if (await data.saveMatch(match)) {
+    $q.notify({ type: "positive", message: t("matches.refreshed") });
+  }
+}
+</script>

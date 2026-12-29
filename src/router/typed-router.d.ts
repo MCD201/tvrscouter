@@ -16,13 +16,15 @@ import type {
 } from 'vue-router'
 import type {
   _ExtractParamParserType,
+  _ExtractQueryParserParams,
+  _ExtractQueryParserParamsRaw,
 } from 'vue-router/experimental'
 
 declare module 'vue-router' {
   interface TypesConfig {
-    ParamParsers:
-      | never
+    _ParamParsers: {}
     RouteNamedMap: import('vue-router/auto-routes').RouteNamedMap
+    _RouteFileInfoMap: import('vue-router/auto-routes')._RouteFileInfoMap
   }
 }
 
@@ -37,7 +39,9 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       Record<never, never>,
       | '//(index)'
-      | '//second'
+      | '//matches/[id]/analysis'
+      | '//matches/[id]/scout'
+      | '//teams'
     >,
     '//(index)': RouteRecordInfo<
       '//(index)',
@@ -46,9 +50,23 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '//second': RouteRecordInfo<
-      '//second',
-      '/second',
+    '//matches/[id]/analysis': RouteRecordInfo<
+      '//matches/[id]/analysis',
+      '/matches/:id/analysis',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '//matches/[id]/scout': RouteRecordInfo<
+      '//matches/[id]/scout',
+      '/matches/:id/scout',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '//teams': RouteRecordInfo<
+      '//teams',
+      '/teams',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -77,20 +95,44 @@ declare module 'vue-router/auto-routes' {
       routes:
         | '/'
         | '//(index)'
-        | '//second'
+        | '//matches/[id]/analysis'
+        | '//matches/[id]/scout'
+        | '//teams'
       views:
         | 'default'
+      pathParamNames:
+        | never
     }
     'src/pages/index/(index).vue': {
       routes:
         | '//(index)'
       views:
         | never
+      pathParamNames:
+        | never
     }
-    'src/pages/index/second.vue': {
+    'src/pages/index/matches/[id]/analysis.vue': {
       routes:
-        | '//second'
+        | '//matches/[id]/analysis'
       views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/matches/[id]/scout.vue': {
+      routes:
+        | '//matches/[id]/scout'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/teams.vue': {
+      routes:
+        | '//teams'
+      views:
+        | never
+      pathParamNames:
         | never
     }
     'src/pages/[...path].vue': {
@@ -98,6 +140,8 @@ declare module 'vue-router/auto-routes' {
         | '/[...path]'
       views:
         | never
+      pathParamNames:
+        | 'path'
     }
   }
 

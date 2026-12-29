@@ -1,5 +1,9 @@
 # TVRScouter (scoutingtool)
 
+Volleyball-Scouting am Laptop: Spiele per Video oder live erfassen und auswerten.
+Alle Daten bleiben lokal im Browser. Entscheidungen, Bedienung und offene Punkte
+stehen in [docs/KONZEPT.md](docs/KONZEPT.md).
+
 ## Install the dependencies
 
 ```bash
@@ -11,6 +15,13 @@ pnpm install
 
 ```bash
 quasar dev
+```
+
+### Run the tests and type checks
+
+```bash
+npm test
+npm run typecheck
 ```
 
 ### Format & Lint the files
