@@ -91,7 +91,7 @@
         {{ t("season.noneInPeriod") }}
       </p>
       <template v-else>
-        <q-banner v-if="mixed" class="bg-blue-1 q-mb-md" rounded>
+        <q-banner v-if="mixed" class="bg-primary-soft q-mb-md" rounded>
           {{ t("season.mixed") }}
         </q-banner>
 

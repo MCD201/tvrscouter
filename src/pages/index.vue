@@ -11,7 +11,7 @@
           no-caps
           unelevated
           padding="4px 14px"
-          color="blue-9"
+          color="primary-deep"
           text-color="white"
           toggle-color="white"
           toggle-text-color="primary"

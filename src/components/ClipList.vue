@@ -39,7 +39,7 @@
         :key="action.id"
         :clickable="action.videoTime !== null"
         :active="action.id === active"
-        active-class="bg-blue-1 text-black"
+        active-class="bg-primary-soft text-black"
         @click="startAction(action)"
       >
         <q-item-section side>

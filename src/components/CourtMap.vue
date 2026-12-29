@@ -131,14 +131,14 @@ const arrows = computed(() => {
   cursor: pointer;
 }
 .court--input .cell:hover .cell__base {
-  fill: #e3ebf5;
+  fill: var(--app-primary-soft);
 }
 .cell__base {
   fill: #f4f6f8;
   stroke: #d5dae0;
 }
 .cell__heat {
-  fill: #2a78d6;
+  fill: var(--q-primary);
   pointer-events: none;
 }
 .zone {
@@ -165,11 +165,11 @@ const arrows = computed(() => {
   pointer-events: none;
 }
 .arrow__line {
-  stroke: #104281;
+  stroke: var(--app-primary-dark);
   stroke-linecap: round;
 }
 .arrow__end {
-  fill: #104281;
+  fill: var(--app-primary-dark);
   stroke: #fff;
   stroke-width: 2;
 }

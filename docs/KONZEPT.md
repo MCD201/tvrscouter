@@ -50,6 +50,7 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
   zuletzt benutzten; ein direkt geöffnetes Spiel wechselt in seinen Bereich.
 - Die gemeinsamen Wettbewerbe älterer Versionen werden beim Update und beim
   Import dort übernommen, wo Spiele sie benutzen, unbenutzte in der Halle.
+- Die Halle ist blau, Beach orange. Die Farben stehen in `src/css/app.scss`.
 - Eine Sicherung enthält immer beide Bereiche.
 - Ein Beach-Team
   besteht aus genau zwei Spielern; eine neue Paarung ist ein neues Team.

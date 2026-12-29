@@ -112,7 +112,7 @@ const rateCells = (row: SideOutRow) => [
 .rate__bar {
   height: 100%;
   border-radius: 0 4px 4px 0;
-  background: #2a78d6;
+  background: var(--q-primary);
   print-color-adjust: exact;
 }
 .rate__value {
