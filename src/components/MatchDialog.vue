@@ -6,23 +6,6 @@
           {{ match ? t("matches.editTitle") : t("matches.add") }}
         </q-card-section>
         <q-card-section class="q-gutter-y-md q-pt-none">
-          <q-btn-toggle
-            v-if="!match"
-            :model-value="form.discipline"
-            no-caps
-            spread
-            unelevated
-            color="grey-3"
-            text-color="black"
-            toggle-color="primary"
-            :options="
-              DISCIPLINES.map(value => ({
-                value,
-                label: t(`discipline.${value}`)
-              }))
-            "
-            @update:model-value="selectDiscipline"
-          />
           <div v-if="!match && teamOptions.length < 2" class="text-negative">
             {{ t(`matches.needTeams_${form.discipline}`) }}
           </div>
@@ -64,7 +47,9 @@
               :aria-label="t('competitions.title')"
               @click="editing = true"
             >
-              <q-tooltip>{{ t("competitions.title") }}</q-tooltip>
+              <q-tooltip>{{
+                t(`competitions.title_${form.discipline}`)
+              }}</q-tooltip>
             </q-btn>
           </div>
           <div v-for="group in groups" :key="group.key">
@@ -111,7 +96,9 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { date, uid, useQuasar } from "quasar";
 import CompetitionDialog from "./CompetitionDialog.vue";
+import { discipline as area } from "@/composables/discipline";
 import { useDataStore } from "@/stores/data";
+import { competitionId } from "@/domain/competitions";
 import { disciplineOf, RULES } from "@/domain/rules";
 import { SIDES } from "@/domain/types";
 import type {
@@ -129,8 +116,6 @@ const { t } = useI18n();
 const $q = useQuasar();
 const data = useDataStore();
 
-const DISCIPLINES = Object.keys(RULES) as Discipline[];
-
 interface Form {
   home: string | null;
   away: string | null;
@@ -142,14 +127,14 @@ interface Form {
   scouted: Side | "both";
 }
 
-/** Wer zuletzt Beach gescoutet hat, legt vermutlich wieder Beach an. */
-const latestDiscipline = () =>
-  disciplineOf(
-    [...data.matches].sort((a, b) => b.date.localeCompare(a.date))[0] ?? {}
-  );
+function defaultCompetition(discipline: Discipline): string | null {
+  const list = data.competitionsFor(discipline);
+  const league = competitionId("league", discipline);
+  return (list.find(c => c.id === league) ?? list[0])?.id ?? null;
+}
 
 const initial = (
-  discipline = props.match ? disciplineOf(props.match) : latestDiscipline()
+  discipline = props.match ? disciplineOf(props.match) : area.value
 ): Form => ({
   discipline,
   home: props.match?.teams.home.id ?? null,
@@ -158,9 +143,7 @@ const initial = (
   // Bei alten Spielen leer lassen, statt still einen Wettbewerb zu setzen.
   competition: props.match
     ? (props.match.competition ?? null)
-    : (data.competitions.find(c => c.id === "league")?.id ??
-      data.sortedCompetitions[0]?.id ??
-      null),
+    : defaultCompetition(discipline),
   bestOf: props.match?.bestOf ?? RULES[discipline].defaultBestOf,
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
@@ -169,7 +152,9 @@ const form = ref<Form>(initial());
 
 const editing = ref(false);
 const competitionOptions = computed(() =>
-  data.sortedCompetitions.map(c => ({ label: c.name, value: c.id }))
+  data
+    .competitionsFor(form.value.discipline)
+    .map(c => ({ label: c.name, value: c.id }))
 );
 /** Ein gelöschter Wettbewerb erscheint als leer statt mit seiner Kennung. */
 const competition = computed({
@@ -222,16 +207,6 @@ const valid = computed(
 
 function reset() {
   form.value = initial();
-}
-
-function selectDiscipline(discipline: Discipline) {
-  form.value = {
-    ...form.value,
-    discipline,
-    bestOf: RULES[discipline].defaultBestOf,
-    home: null,
-    away: null
-  };
 }
 
 const copy = (team: Team): Team => ({

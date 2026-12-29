@@ -1,11 +1,12 @@
 import { Notify } from "quasar";
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { db } from "@/db";
 import { ConflictError, syncedTable } from "@/db/syncedTable";
 import type { BackupContent } from "@/domain/backup";
-import type { Competition, Match, Team } from "@/domain/types";
+import { disciplineOf } from "@/domain/rules";
+import type { Competition, Discipline, Match, Team } from "@/domain/types";
 
 interface Change {
   table: "teams" | "matches" | "competitions" | "all";
@@ -17,9 +18,10 @@ export const useDataStore = defineStore("data", () => {
   const teams = ref<Team[]>([]);
   const matches = ref<Match[]>([]);
   const competitions = ref<Competition[]>([]);
-  const sortedCompetitions = computed(() =>
-    [...competitions.value].sort((a, b) => a.name.localeCompare(b.name, "de"))
-  );
+  const competitionsFor = (discipline: Discipline) =>
+    competitions.value
+      .filter(c => disciplineOf(c) === discipline)
+      .sort((a, b) => a.name.localeCompare(b.name, "de"));
   /** Steigt mit jeder gespeicherten Änderung, Auslöser der Sicherung. */
   const revision = ref(0);
   const tables = {
@@ -128,7 +130,7 @@ export const useDataStore = defineStore("data", () => {
     teams,
     matches,
     competitions,
-    sortedCompetitions,
+    competitionsFor,
     revision,
     load,
     saveTeam,

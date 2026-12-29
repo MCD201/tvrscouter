@@ -1,3 +1,4 @@
+import { splitCompetitions } from "./competitions";
 import { RULES } from "./rules";
 import type { Competition, Discipline, Match, Team } from "./types";
 
@@ -58,6 +59,7 @@ function isCompetition(v: unknown): v is Competition {
     isObject(v) &&
     typeof v.id === "string" &&
     isVersion(v.updatedAt) &&
+    isDiscipline(v.discipline) &&
     typeof v.name === "string"
   );
 }
@@ -118,5 +120,9 @@ export function parseBackup(text: string): Backup | null {
   ) {
     return null;
   }
-  return data as unknown as Backup;
+  const backup = data as unknown as Backup;
+  return {
+    ...backup,
+    ...splitCompetitions(backup.competitions, backup.matches)
+  };
 }
