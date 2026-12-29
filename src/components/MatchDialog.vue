@@ -6,6 +6,26 @@
           {{ match ? t("matches.editTitle") : t("matches.add") }}
         </q-card-section>
         <q-card-section class="q-gutter-y-md q-pt-none">
+          <q-btn-toggle
+            v-if="!match"
+            :model-value="form.discipline"
+            no-caps
+            spread
+            unelevated
+            color="grey-3"
+            text-color="black"
+            toggle-color="primary"
+            :options="
+              DISCIPLINES.map(value => ({
+                value,
+                label: t(`discipline.${value}`)
+              }))
+            "
+            @update:model-value="selectDiscipline"
+          />
+          <div v-if="!match && teamOptions.length < 2" class="text-negative">
+            {{ t(`matches.needTeams_${form.discipline}`) }}
+          </div>
           <div v-if="!match" class="row q-col-gutter-sm">
             <q-select
               v-for="side in SIDES"
@@ -92,8 +112,15 @@ import { useI18n } from "vue-i18n";
 import { date, uid, useQuasar } from "quasar";
 import CompetitionDialog from "./CompetitionDialog.vue";
 import { useDataStore } from "@/stores/data";
+import { disciplineOf, RULES } from "@/domain/rules";
 import { SIDES } from "@/domain/types";
-import type { DetailLevel, Match, Side, Team } from "@/domain/types";
+import type {
+  DetailLevel,
+  Discipline,
+  Match,
+  Side,
+  Team
+} from "@/domain/types";
 
 const props = defineProps<{ match: Match | null }>();
 const open = defineModel<boolean>({ required: true });
@@ -102,17 +129,29 @@ const { t } = useI18n();
 const $q = useQuasar();
 const data = useDataStore();
 
+const DISCIPLINES = Object.keys(RULES) as Discipline[];
+
 interface Form {
   home: string | null;
   away: string | null;
   date: string;
   competition: string | null;
-  bestOf: 3 | 5;
+  discipline: Discipline;
+  bestOf: Match["bestOf"];
   detailLevel: DetailLevel;
   scouted: Side | "both";
 }
 
-const initial = (): Form => ({
+/** Wer zuletzt Beach gescoutet hat, legt vermutlich wieder Beach an. */
+const latestDiscipline = () =>
+  disciplineOf(
+    [...data.matches].sort((a, b) => b.date.localeCompare(a.date))[0] ?? {}
+  );
+
+const initial = (
+  discipline = props.match ? disciplineOf(props.match) : latestDiscipline()
+): Form => ({
+  discipline,
   home: props.match?.teams.home.id ?? null,
   away: props.match?.teams.away.id ?? null,
   date: props.match?.date ?? date.formatDate(Date.now(), "YYYY-MM-DD"),
@@ -122,7 +161,7 @@ const initial = (): Form => ({
     : (data.competitions.find(c => c.id === "league")?.id ??
       data.sortedCompetitions[0]?.id ??
       null),
-  bestOf: props.match?.bestOf ?? 5,
+  bestOf: props.match?.bestOf ?? RULES[discipline].defaultBestOf,
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
 });
@@ -140,17 +179,19 @@ const competition = computed({
 });
 
 const teamOptions = computed(() =>
-  data.teams.map(team => ({ label: team.name, value: team.id }))
+  data.teams
+    .filter(team => disciplineOf(team) === form.value.discipline)
+    .map(team => ({ label: team.name, value: team.id }))
 );
 
 const groups = computed(() => [
   {
     key: "bestOf" as const,
     label: t("matches.bestOf"),
-    options: [
-      { label: t("matches.bestOf3"), value: 3 },
-      { label: t("matches.bestOf5"), value: 5 }
-    ]
+    options: RULES[form.value.discipline].bestOf.map(value => ({
+      label: t(`matches.bestOf${value}`),
+      value
+    }))
   },
   {
     key: "detailLevel" as const,
@@ -181,6 +222,16 @@ const valid = computed(
 
 function reset() {
   form.value = initial();
+}
+
+function selectDiscipline(discipline: Discipline) {
+  form.value = {
+    ...form.value,
+    discipline,
+    bestOf: RULES[discipline].defaultBestOf,
+    home: null,
+    away: null
+  };
 }
 
 const copy = (team: Team): Team => ({

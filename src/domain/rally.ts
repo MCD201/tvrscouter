@@ -8,6 +8,7 @@ import type {
   Skill
 } from "./types";
 import { opponent } from "./types";
+import { disciplineOf, isBeach, targetScore } from "./rules";
 import { rallyWinner } from "./skills";
 
 export type Score = Record<Side, number>;
@@ -18,6 +19,10 @@ export interface Rally {
   winner: Side;
   /** Position (1-6) des Zuspielers beim Aufschlag, null wenn unbekannt. */
   setterPosition: Record<Side, number | null>;
+  /** Wer aufschlug: laut Eingabe, sonst laut Reihenfolge. */
+  serverId: string | null;
+  /** Wer annahm, null ohne erfasste Annahme. */
+  receiverId: string | null;
 }
 
 export interface EventContext {
@@ -28,6 +33,7 @@ export interface EventContext {
 
 export interface SetState {
   number: number;
+  beach: boolean;
   score: Score;
   serving: Side;
   /** Aktuelle Aufstellung, Index 0 = Position 1. */
@@ -37,6 +43,8 @@ export interface SetState {
   rallyOpen: boolean;
   lastAction: ActionEvent | null;
   winner: Side | null;
+  /** Nur Beach: Vor dem nächsten Aufschlag wechseln die Teams die Seite. */
+  sideChange: boolean;
   rallies: Rally[];
 }
 
@@ -68,17 +76,13 @@ const REVERSED: Partial<Record<Skill, Skill>> = {
   dig: "attack"
 };
 
-export function targetScore(set: number, bestOf: 3 | 5): number {
-  return set === bestOf ? 15 : 25;
-}
-
 function setWinner(score: Score, target: number): Side | null {
   if (score.home >= target && score.home - score.away >= 2) return "home";
   if (score.away >= target && score.away - score.home >= 2) return "away";
   return null;
 }
 
-/** Eine Rotation: Position 2 rückt auf 1, Position 1 auf 6. */
+/** Position 2 rückt auf 1, Position 1 ans Ende. Im Beach tauschen beide. */
 export function rotate(lineup: Lineup): Lineup {
   return [...lineup.slice(1), lineup[0] ?? null];
 }
@@ -89,17 +93,29 @@ function findSetter(setup: SetSetup, side: Side): number | null {
   return index < 0 ? null : index + 1;
 }
 
+/** Aufstellung, bei der Index 0 aufschlägt, sobald das Team dran ist. */
+function startLineup(match: Match, setup: SetSetup, side: Side): Lineup {
+  const lineup = [...setup[side].lineup];
+  // Das annehmende Team rotiert vor seinem ersten Aufschlag. Im Beach soll
+  // dann der gewählte erste Aufschläger dran sein, nicht sein Partner.
+  return isBeach(match) && setup.firstServe !== side ? rotate(lineup) : lineup;
+}
+
 function computeSet(
   match: Match,
   setup: SetSetup,
   contexts: Map<string, EventContext>
 ): SetState {
-  const target = targetScore(setup.number, match.bestOf);
+  const target = targetScore(setup.number, match.bestOf, disciplineOf(match));
   const state: SetState = {
     number: setup.number,
+    beach: isBeach(match),
     score: { home: 0, away: 0 },
     serving: setup.firstServe,
-    lineup: { home: [...setup.home.lineup], away: [...setup.away.lineup] },
+    lineup: {
+      home: startLineup(match, setup, "home"),
+      away: startLineup(match, setup, "away")
+    },
     setterPosition: {
       home: findSetter(setup, "home"),
       away: findSetter(setup, "away")
@@ -107,6 +123,7 @@ function computeSet(
     rallyOpen: false,
     lastAction: null,
     winner: null,
+    sideChange: false,
     rallies: []
   };
   let closing: {
@@ -116,6 +133,8 @@ function computeSet(
     opponentSkill: Skill | undefined;
   } | null = null;
   let lastSkill: Partial<Record<Side, Skill>> = {};
+  let serverId: string | null = null;
+  let receiverId: string | null = null;
   let rallySetters = { ...state.setterPosition };
 
   const finishRally = (winner: Side) => {
@@ -123,8 +142,12 @@ function computeSet(
       set: setup.number,
       serving: state.serving,
       winner,
-      setterPosition: { ...state.setterPosition }
+      setterPosition: { ...state.setterPosition },
+      serverId: serverId ?? state.lineup[state.serving][0] ?? null,
+      receiverId
     });
+    serverId = null;
+    receiverId = null;
     state.score = { ...state.score, [winner]: state.score[winner] + 1 };
     if (winner !== state.serving) {
       state.serving = winner;
@@ -171,9 +194,18 @@ function computeSet(
             closing.opponentSkill !== event.skill));
 
       if (isCounterpart) {
+        // Gehört noch zum eben beendeten Ballwechsel.
+        const rally = state.rallies.at(-1);
+        if (rally && event.skill === "serve") {
+          rally.serverId = event.playerId ?? rally.serverId;
+        } else if (rally && event.skill === "receive") {
+          rally.receiverId ??= event.playerId;
+        }
         closing = null;
       } else {
         rallySetters = { ...state.setterPosition };
+        if (event.skill === "serve") serverId = event.playerId;
+        else if (event.skill === "receive") receiverId ??= event.playerId;
         state.rallyOpen = true;
         closing = null;
         if (winner) {
@@ -193,6 +225,13 @@ function computeSet(
       setterPosition: rallySetters
     });
   }
+  const played = state.score.home + state.score.away;
+  state.sideChange =
+    state.beach &&
+    !state.rallyOpen &&
+    !state.winner &&
+    played > 0 &&
+    played % (target === 15 ? 5 : 7) === 0;
   return state;
 }
 
@@ -214,6 +253,28 @@ export interface Suggestion {
   playerId: string | null;
 }
 
+/**
+ * Beach: Aus der letzten Berührung folgt meist, wer als Nächstes spielt. Wer
+ * annimmt oder abwehrt, greift an; dazwischen spielt der Partner zu.
+ */
+export function beachPlayer(
+  state: SetState,
+  side: Side,
+  skill: Skill
+): string | null {
+  const lineup = state.lineup[side];
+  if (skill === "serve") return lineup[0] ?? null;
+  const last = state.rallyOpen ? state.lastAction : null;
+  if (!last?.playerId || last.side !== side) return null;
+  const partner = lineup.find(id => id !== last.playerId) ?? null;
+  const defended = last.skill === "receive" || last.skill === "dig";
+  if (skill === "attack") {
+    if (defended) return last.playerId;
+    return last.skill === "set" ? partner : null;
+  }
+  return skill === "set" && defended ? partner : null;
+}
+
 /** Schlägt die wahrscheinlich nächste Aktion vor, um Eingaben zu sparen. */
 export function suggestNext(
   state: SetState,
@@ -221,7 +282,10 @@ export function suggestNext(
 ): Suggestion {
   const isScouted = (side: Side) => scouted === "both" || scouted === side;
   const next = (side: Side, skill: Skill): Suggestion => {
-    if (isScouted(side)) return { side, skill, playerId: null };
+    if (isScouted(side)) {
+      const playerId = state.beach ? beachPlayer(state, side, skill) : null;
+      return { side, skill, playerId };
+    }
     // Das andere Team wird nicht erfasst: weiter mit dessen Gegenüber.
     return { side: opponent(side), skill: "dig", playerId: null };
   };

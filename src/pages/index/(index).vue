@@ -41,7 +41,11 @@
         <q-item-section>
           <q-item-label class="text-subtitle1">{{ title(match) }}</q-item-label>
           <q-item-label caption>
-            {{ formatDate(match.date) }} · {{ competitionName(match) }} ·
+            {{ formatDate(match.date) }}
+            <template v-if="isBeach(match)">
+              · {{ t("discipline.beach") }}
+            </template>
+            · {{ competitionName(match) }} ·
             {{ t(`level.${match.detailLevel}`) }}
           </q-item-label>
         </q-item-section>
@@ -104,6 +108,7 @@ import { useCompetitionName } from "@/composables/useCompetitionName";
 import { formatDate } from "@/composables/useLabels";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
+import { isBeach } from "@/domain/rules";
 import { computeMatch } from "@/domain/rally";
 import type { Match } from "@/domain/types";
 

@@ -8,7 +8,7 @@ import {
   hasMixedLevels,
   playedTeams,
   seasonOf,
-  seasonRotation,
+  sideOutRows,
   seasonTable,
   teamMatches,
   trend,
@@ -122,7 +122,7 @@ describe("Saison", () => {
       ...e,
       state: computeMatch(e.match)
     }));
-    expect(seasonRotation(entries)[0]).toEqual({
+    expect(sideOutRows(entries)[0]).toEqual({
       setterPosition: 1,
       serving: 1,
       breakPoints: 1,

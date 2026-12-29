@@ -90,6 +90,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { canRemoveSet } from "@/domain/rules";
 import { opponent, SIDES } from "@/domain/types";
 import type { Match, SetSetup, Side, SideSetup } from "@/domain/types";
 
@@ -104,12 +105,7 @@ const COURT_ORDER = [4, 3, 2, 5, 6, 1];
 const existing = computed(() =>
   props.match.sets.find(s => s.number === props.number)
 );
-const removable = computed(
-  () =>
-    !!existing.value &&
-    props.number === props.match.sets.length &&
-    !props.match.events.some(e => e.set === props.number)
-);
+const removable = computed(() => canRemoveSet(props.match, props.number));
 
 function initial(): SetSetup {
   const template = existing.value ?? props.match.sets.at(-1);

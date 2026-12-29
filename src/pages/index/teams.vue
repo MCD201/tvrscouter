@@ -25,7 +25,15 @@
         <q-item-section>
           <q-item-label>{{ team.name }}</q-item-label>
           <q-item-label caption>
-            {{ t("teams.playerCount", { n: team.players.length }) }}
+            <template v-if="isBeach(team)">
+              {{ t("discipline.beach") }}
+              <template v-if="pairName(team) !== team.name">
+                · {{ pairName(team) }}
+              </template>
+            </template>
+            <template v-else>
+              {{ t("teams.playerCount", { n: team.players.length }) }}
+            </template>
           </q-item-label>
         </q-item-section>
         <q-item-section side>
@@ -44,10 +52,29 @@
       <q-card v-if="draft" style="width: 720px; max-width: 95vw">
         <q-form @submit="save">
           <q-card-section class="q-gutter-y-sm">
+            <q-btn-toggle
+              v-if="isNew"
+              :model-value="disciplineOf(draft)"
+              no-caps
+              spread
+              unelevated
+              color="grey-3"
+              text-color="black"
+              toggle-color="primary"
+              :options="
+                DISCIPLINES.map(value => ({
+                  value,
+                  label: t(`discipline.${value}`)
+                }))
+              "
+              @update:model-value="selectDiscipline"
+            />
             <q-input
               v-model="draft.name"
               outlined
               autofocus
+              stack-label
+              :placeholder="autoName"
               :label="t('teams.name')"
             />
             <div class="text-subtitle1">{{ t("teams.players") }}</div>
@@ -84,7 +111,7 @@
                 :options="positions"
                 :label="t('teams.position')"
               />
-              <div>
+              <div v-if="!isBeach(draft)">
                 <q-btn
                   flat
                   round
@@ -96,6 +123,7 @@
               </div>
             </div>
             <q-btn
+              v-if="!isBeach(draft)"
               flat
               no-caps
               color="primary"
@@ -113,7 +141,7 @@
               color="primary"
               no-caps
               type="submit"
-              :disable="!draft.name.trim() || !numbersValid"
+              :disable="!(draft.name.trim() || autoName) || !numbersValid"
               :label="t('common.save')"
             />
           </q-card-actions>
@@ -128,7 +156,8 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { uid, useQuasar } from "quasar";
 import { useDataStore } from "@/stores/data";
-import type { Position, Team } from "@/domain/types";
+import { disciplineOf, isBeach, RULES } from "@/domain/rules";
+import type { Discipline, Team } from "@/domain/types";
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -136,10 +165,33 @@ const data = useDataStore();
 const open = ref(false);
 const draft = ref<Team | null>(null);
 
-const positions = (["S", "OH", "MB", "OP", "L"] as Position[]).map(value => ({
-  value,
-  label: t(`position.${value}`)
-}));
+const DISCIPLINES = Object.keys(RULES) as Discipline[];
+const isNew = computed(() => !data.teams.some(x => x.id === draft.value?.id));
+
+const positions = computed(() =>
+  RULES[disciplineOf(draft.value ?? {})].positions.map(value => ({
+    value,
+    label: t(`position.${value}`)
+  }))
+);
+
+const pairName = (team: Team) => team.players.map(p => p.name).join(" / ");
+
+/** Beach-Teams heißen ohne eigenen Namen wie ihre beiden Spieler. */
+const autoName = computed(() => {
+  if (!draft.value || !isBeach(draft.value)) return "";
+  const names = draft.value.players.map(p => p.name.trim());
+  return names.every(Boolean) ? names.join(" / ") : "";
+});
+
+function selectDiscipline(discipline: Discipline) {
+  if (!draft.value) return;
+  draft.value.discipline = discipline;
+  draft.value.players =
+    discipline === "beach"
+      ? [1, 2].map(number => ({ id: uid(), number, name: "", position: null }))
+      : [];
+}
 
 const numbersValid = computed(() => {
   const numbers = draft.value?.players.map(p => p.number) ?? [];
@@ -167,7 +219,7 @@ function addPlayer() {
 async function save() {
   if (!draft.value) return;
   const team = draft.value;
-  team.name = team.name.trim();
+  team.name = team.name.trim() || autoName.value;
   team.players.sort((a, b) => a.number - b.number);
   if (await data.saveTeam(team)) open.value = false;
 }

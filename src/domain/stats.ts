@@ -8,7 +8,7 @@ import type {
   Skill,
   Zone
 } from "./types";
-import type { MatchState } from "./rally";
+import type { MatchState, Rally } from "./rally";
 
 export interface ActionFilter {
   set?: number | null;
@@ -165,8 +165,7 @@ export function playerTable(
 export const matchTable = (match: Match, side: Side, set: number | null) =>
   playerTable(match.teams[side].players, sideActions(match, side, set));
 
-export interface RotationRow {
-  setterPosition: number;
+export interface SideOutRates {
   /** Annahme-Ballwechsel und davon gewonnene (Side-out). */
   receiving: number;
   sideOuts: number;
@@ -175,28 +174,57 @@ export interface RotationRow {
   breakPoints: number;
 }
 
+export interface RotationRow extends SideOutRates {
+  setterPosition: number;
+}
+
+function ratesOf(rallies: readonly Rally[], side: Side): SideOutRates {
+  const receiving = rallies.filter(r => r.serving !== side);
+  const serving = rallies.filter(r => r.serving === side);
+  return {
+    receiving: receiving.length,
+    sideOuts: receiving.filter(r => r.winner === side).length,
+    serving: serving.length,
+    breakPoints: serving.filter(r => r.winner === side).length
+  };
+}
+
+const ralliesOf = (state: MatchState, set: number | null) =>
+  state.sets.filter(s => !set || s.number === set).flatMap(s => s.rallies);
+
+/**
+ * Side-out nach Annahme und Breakpunkte nach Aufschlag eines Spielers; null
+ * zählt alle Ballwechsel, auch solche ohne Annahme wie Aufschlagfehler.
+ */
+export function playerRates(
+  state: MatchState,
+  side: Side,
+  set: number | null,
+  playerId: string | null
+): SideOutRates {
+  const rallies = ralliesOf(state, set).filter(
+    r =>
+      playerId === null ||
+      (r.serving === side ? r.serverId : r.receiverId) === playerId
+  );
+  return ratesOf(rallies, side);
+}
+
 /** Side-out und Breakpunkte je Läuferposition des eigenen Zuspielers. */
 export function rotationRows(
   state: MatchState,
   side: Side,
   set: number | null
 ): RotationRow[] {
-  const rallies = state.sets
-    .filter(s => !set || s.number === set)
-    .flatMap(s => s.rallies);
+  const rallies = ralliesOf(state, set);
   // Rotationsreihenfolge: 1, 6, 5, 4, 3, 2.
-  return [1, 6, 5, 4, 3, 2].map(setterPosition => {
-    const own = rallies.filter(r => r.setterPosition[side] === setterPosition);
-    const receiving = own.filter(r => r.serving !== side);
-    const serving = own.filter(r => r.serving === side);
-    return {
-      setterPosition,
-      receiving: receiving.length,
-      sideOuts: receiving.filter(r => r.winner === side).length,
-      serving: serving.length,
-      breakPoints: serving.filter(r => r.winner === side).length
-    };
-  });
+  return [1, 6, 5, 4, 3, 2].map(setterPosition => ({
+    setterPosition,
+    ...ratesOf(
+      rallies.filter(r => r.setterPosition[side] === setterPosition),
+      side
+    )
+  }));
 }
 
 export interface Direction {

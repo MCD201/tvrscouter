@@ -52,7 +52,7 @@
     <template v-if="detailed && skill && hasZones(skill)">
       <div v-if="skill === 'attack'" class="row q-gutter-xs">
         <q-btn
-          v-for="(key, type) in TYPE_KEYS"
+          v-for="type in attackTypes"
           :key="type"
           class="col"
           dense
@@ -63,7 +63,7 @@
           @click="selectType(type)"
         >
           {{ t(`attackType.${type}`) }}&nbsp;<kbd class="text-black">{{
-            key.toUpperCase()
+            TYPE_KEYS[type].toUpperCase()
           }}</kbd>
         </q-btn>
       </div>
@@ -112,7 +112,8 @@
 import { computed, ref, watch } from "vue";
 import CourtMap from "./CourtMap.vue";
 import { qualityColor, useLabels } from "@/composables/useLabels";
-import { suggestNext, type SetState } from "@/domain/rally";
+import { beachPlayer, suggestNext, type SetState } from "@/domain/rally";
+import { disciplineOf, RULES } from "@/domain/rules";
 import { hasZones, qualitiesFor, skillsFor } from "@/domain/skills";
 import { opponent, SIDES } from "@/domain/types";
 import type {
@@ -150,7 +151,11 @@ const SKILL_KEYS: Record<Skill, string> = {
 const TYPE_KEYS: Record<AttackType, string> = {
   hard: "h",
   roll: "l",
-  tip: "k"
+  tip: "k",
+  cut: "c",
+  line: "l",
+  cross: "d",
+  poke: "k"
 };
 const QUALITY_KEYS: Record<string, Quality> = {
   q: "#",
@@ -179,6 +184,9 @@ const suggestion = computed(() =>
   suggestNext(props.state, props.match.scouted)
 );
 const detailed = computed(() => props.match.detailLevel === "detailed");
+const attackTypes = computed(
+  () => RULES[disciplineOf(props.match)].attackTypes
+);
 const skills = computed(() => skillsFor(props.match.detailLevel));
 
 const side = computed(() => draft.value.side ?? suggestion.value.side);
@@ -188,6 +196,9 @@ const skill = computed<Skill | null>(() => {
 });
 const playerId = computed<string | null>(() => {
   if (draft.value.playerId) return draft.value.playerId;
+  if (props.state.beach) {
+    return skill.value && beachPlayer(props.state, side.value, skill.value);
+  }
   const s = suggestion.value;
   return side.value === s.side && skill.value === s.skill ? s.playerId : null;
 });
@@ -326,9 +337,7 @@ function handleKey(key: string): boolean {
     return true;
   }
   if (detailed.value && skill.value === "attack") {
-    const type = (Object.keys(TYPE_KEYS) as AttackType[]).find(
-      k => TYPE_KEYS[k] === lower
-    );
+    const type = attackTypes.value.find(k => TYPE_KEYS[k] === lower);
     if (type) {
       selectType(type);
       return true;
