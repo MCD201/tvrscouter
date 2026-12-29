@@ -1,6 +1,6 @@
 # TVRScouter (scoutingtool)
 
-Volleyball-Scouting am Laptop: Spiele per Video oder live erfassen und auswerten.
+Volleyball- und Beachvolleyball-Scouting am Laptop: Spiele per Video oder live erfassen und auswerten.
 Alle Daten bleiben lokal im Browser. Entscheidungen, Bedienung und offene Punkte
 stehen in [docs/KONZEPT.md](docs/KONZEPT.md).
 

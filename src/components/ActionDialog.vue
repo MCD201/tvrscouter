@@ -62,7 +62,7 @@
             emit-value
             map-options
             :options="
-              ATTACK_TYPES.map(value => ({
+              attackTypes.map(value => ({
                 value,
                 label: t(`attackType.${value}`)
               }))
@@ -116,6 +116,7 @@ import { computed, ref, watch } from "vue";
 import CourtMap from "./CourtMap.vue";
 import { useLabels } from "@/composables/useLabels";
 import { hasZones, qualitiesFor, SKILLS } from "@/domain/skills";
+import { disciplineOf, RULES } from "@/domain/rules";
 import { SIDES } from "@/domain/types";
 import type {
   ActionEvent,
@@ -135,7 +136,9 @@ const props = defineProps<{
 const emit = defineEmits<{ save: [action: ActionEvent]; close: [] }>();
 const { t, qualityLabel } = useLabels();
 
-const ATTACK_TYPES: readonly AttackType[] = ["hard", "roll", "tip"];
+const attackTypes = computed(
+  () => RULES[disciplineOf(props.match)].attackTypes
+);
 
 const draft = ref<ActionEvent | null>(null);
 const attackType = ref<AttackType | null>(null);

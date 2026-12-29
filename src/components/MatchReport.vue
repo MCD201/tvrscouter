@@ -16,11 +16,14 @@
         </h2>
         <PlayerTable :data="part.table" />
       </section>
-      <section v-if="part.hasRotation" class="part">
+      <section
+        v-if="hasSideOutData(sideOutRows(part.entries, set))"
+        class="part"
+      >
         <h2 class="text-subtitle1 q-my-xs">
-          {{ match.teams[part.side].name }} · {{ t("analysis.rotation") }}
+          {{ match.teams[part.side].name }} · {{ t(sideOutTitle) }}
         </h2>
-        <RotationTable :rows="part.rotation" />
+        <SideOutTable :entries="part.entries" :set="set" />
       </section>
     </template>
   </div>
@@ -29,10 +32,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import PlayerTable from "./PlayerTable.vue";
-import RotationTable from "./RotationTable.vue";
+import SideOutTable from "./SideOutTable.vue";
 import { formatDate, useLabels } from "@/composables/useLabels";
 import type { MatchState } from "@/domain/rally";
-import { matchTable, rotationRows } from "@/domain/stats";
+import { isBeach } from "@/domain/rules";
+import { hasSideOutData, sideOutRows } from "@/domain/season";
+import { matchTable } from "@/domain/stats";
 import { SIDES } from "@/domain/types";
 import type { Match } from "@/domain/types";
 
@@ -44,16 +49,15 @@ const props = defineProps<{
 }>();
 const { t } = useLabels();
 
+const sideOutTitle = computed(() =>
+  isBeach(props.match) ? "analysis.sideOut" : "analysis.rotation"
+);
 const parts = computed(() =>
-  SIDES.map(side => {
-    const rotation = rotationRows(props.state, side, props.set);
-    return {
-      side,
-      rotation,
-      table: matchTable(props.match, side, props.set),
-      hasRotation: rotation.some(r => r.receiving + r.serving > 0)
-    };
-  })
+  SIDES.map(side => ({
+    side,
+    entries: [{ match: props.match, side, state: props.state }],
+    table: matchTable(props.match, side, props.set)
+  }))
 );
 </script>
 

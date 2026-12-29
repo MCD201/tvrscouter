@@ -1,13 +1,23 @@
 export type Side = "home" | "away";
 export type DetailLevel = "simple" | "medium" | "detailed";
-export type Position = "S" | "OH" | "MB" | "OP" | "L";
+export type Discipline = "indoor" | "beach";
+/** BL und DF (Block, Abwehr) gibt es nur im Beach. */
+export type Position = "S" | "OH" | "MB" | "OP" | "L" | "BL" | "DF";
 
 export type Skill = "serve" | "receive" | "set" | "attack" | "block" | "dig";
 
 /** Bewertung einer Aktion, Zeichen wie in der Volleyball-Statistik üblich. */
 export type Quality = "#" | "+" | "!" | "-" | "/" | "=";
 
-export type AttackType = "hard" | "roll" | "tip";
+/** Hart gibt es überall, roll und tip nur in der Halle, den Rest im Beach. */
+export type AttackType =
+  | "hard"
+  | "roll"
+  | "tip"
+  | "cut"
+  | "line"
+  | "cross"
+  | "poke";
 
 /** Feldzone 1-9, immer aus Sicht des Teams, dessen Feldhälfte gemeint ist. */
 export type Zone = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -23,6 +33,8 @@ export interface Team {
   id: string;
   /** Letzte Änderung (ms seit 1970); fehlt bei Daten älterer Versionen. */
   updatedAt?: number;
+  /** Wie bei Match. Ein Beach-Team besteht aus genau zwei Spielern. */
+  discipline?: Discipline;
   name: string;
   players: Player[];
 }
@@ -38,7 +50,10 @@ export type VideoSource =
   | { kind: "file"; name: string }
   | { kind: "youtube"; videoId: string };
 
-/** Spieler-IDs auf Position 1 bis 6 (Index 0 = Position 1). */
+/**
+ * Halle: Spieler-IDs auf Position 1 bis 6 (Index 0 = Position 1).
+ * Beach: die beiden Spieler in der Reihenfolge ihrer Aufschläge.
+ */
 export type Lineup = (string | null)[];
 
 export interface SideSetup {
@@ -99,7 +114,9 @@ export interface Match {
   teams: Record<Side, Team>;
   /** Kennung des Wettbewerbs; fehlt bei Spielen älterer Versionen. */
   competition?: string | null;
-  bestOf: 3 | 5;
+  /** Fehlt bei Hallenspielen älterer Versionen. */
+  discipline?: Discipline;
+  bestOf: 1 | 3 | 5;
   detailLevel: DetailLevel;
   scouted: Side | "both";
   video: VideoSource | null;

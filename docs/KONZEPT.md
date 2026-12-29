@@ -39,6 +39,22 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Angriffseffizienz = (Punkte − Fehler − geblockt) / Versuche.
 - Annahme positiv = `#` und `+`, perfekt = `#`.
 
+## Beachvolleyball
+
+- Halle oder Beach wird beim Anlegen von Team und Spiel gewählt. Ein Beach-Team
+  besteht aus genau zwei Spielern; eine neue Paarung ist ein neues Team.
+- Gespielt wird ein einzelner Satz bis 21 oder zwei Gewinnsätze (21, 21, 15),
+  jeweils mit zwei Punkten Abstand.
+- Je Satz wird festgelegt, wer bei jedem Team zuerst aufschlägt. Danach wechseln
+  sich beide bei jedem neuen Aufschlagrecht ab.
+- Die App meldet den Seitenwechsel nach je 7 Punkten, im Entscheidungssatz nach
+  je 5.
+- Vorschläge: Wer annimmt oder abwehrt, greift an, der Partner spielt zu.
+- Angriffsarten: hart, Cut, Longline-Shot, Diagonal-Shot, Poke.
+- Statt der Rotation gibt es Side-out je Annahmespieler und Breakpunkte je
+  Aufschläger. Wechsel, Läufer und Libero entfallen.
+- Eine Beach-Saison ist das Kalenderjahr.
+
 ## Technik
 
 - `src/domain`: Fachlogik ohne Vue. Ein Spiel speichert nur die Liste der Events;
@@ -98,7 +114,7 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 ## Auswertung über mehrere Spiele
 
 - Unter „Saison“ für jedes Team mit Spielen, auch für Gegner. Eine Saison läuft
-  vom 1. Juli bis 30. Juni.
+  vom 1. Juli bis 30. Juni (Beach: Kalenderjahr).
 - Wettbewerbe sind frei bearbeitbar (Spieleliste → „Wettbewerbe“ oder im
   Spiel). Umbenennen wirkt auf alle Spiele. Nach dem Löschen gelten die Spiele
   als „Ohne Wettbewerb“.

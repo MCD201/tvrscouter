@@ -13,7 +13,7 @@
           outlined
           emit-value
           map-options
-          :options="teams.map(x => ({ label: x.name, value: x.id }))"
+          :options="teamOptions"
           :label="t('season.team')"
           @update:model-value="selectTeam"
         />
@@ -192,12 +192,15 @@
 
           <section class="col-12 col-lg-6">
             <h2 class="text-subtitle1 q-mt-none q-mb-sm">
-              {{ t("analysis.rotation") }}
+              {{
+                t(
+                  team.discipline === "beach"
+                    ? "analysis.sideOut"
+                    : "analysis.rotation"
+                )
+              }}
             </h2>
-            <p v-if="!hasRotation" class="text-grey-8">
-              {{ t("analysis.noRotation") }}
-            </p>
-            <RotationTable v-else :rows="rotation" />
+            <SideOutTable :entries="selected" :roster="roster" />
           </section>
         </div>
       </template>
@@ -209,7 +212,7 @@
 import { computed } from "vue";
 import { exportFile, useQuasar } from "quasar";
 import PlayerTable from "@/components/PlayerTable.vue";
-import RotationTable from "@/components/RotationTable.vue";
+import SideOutTable from "@/components/SideOutTable.vue";
 import TrendChart from "@/components/TrendChart.vue";
 import { seasonFilter as filter } from "@/composables/seasonFilter";
 import { formatDate, percentLabel, useLabels } from "@/composables/useLabels";
@@ -226,7 +229,6 @@ import {
   METRICS,
   playedTeams,
   seasonOf,
-  seasonRotation,
   seasonTable,
   setsFor,
   teamMatches,
@@ -244,6 +246,13 @@ const team = computed(
   () => teams.value.find(x => x.id === filter.teamId) ?? teams.value[0] ?? null
 );
 
+const teamOptions = computed(() =>
+  teams.value.map(({ id, name, discipline }) => ({
+    value: id,
+    label: discipline === "beach" ? `${name} (${t("discipline.beach")})` : name
+  }))
+);
+
 function selectTeam(id: string) {
   filter.teamId = id;
   filter.playerId = null;
@@ -255,7 +264,11 @@ const periodOptions = (["current", "previous", "all", "custom"] as const).map(
 const period = computed<Period>(() => {
   if (filter.period === "all") return { from: "", to: "" };
   if (filter.period === "custom") return { from: filter.from, to: filter.to };
-  return seasonOf(new Date(), filter.period === "previous" ? -1 : 0);
+  return seasonOf(
+    new Date(),
+    filter.period === "previous" ? -1 : 0,
+    team.value?.discipline
+  );
 });
 const periodText = computed(() => {
   const { from, to } = period.value;
@@ -303,19 +316,12 @@ function toggle(id: string) {
     : [...filter.excluded, id];
 }
 
-const table = computed(() =>
-  seasonTable(
-    selected.value,
-    data.teams.find(x => x.id === team.value?.id)?.players ?? []
-  )
+const roster = computed(
+  () => data.teams.find(x => x.id === team.value?.id)?.players ?? []
 );
+const table = computed(() => seasonTable(selected.value, roster.value));
 const { csvRows } = useStatTable(() => table.value);
 const mixed = computed(() => hasMixedLevels(selected.value));
-
-const rotation = computed(() => seasonRotation(selected.value));
-const hasRotation = computed(() =>
-  rotation.value.some(r => r.receiving + r.serving > 0)
-);
 
 const metricOptions = METRIC_KEYS.map(value => ({
   value,

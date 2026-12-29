@@ -68,7 +68,7 @@
             v-for="name in TABS"
             :key="name"
             :name="name"
-            :label="t(`analysis.${name}`)"
+            :label="tabLabel(name)"
           />
         </q-tabs>
         <q-separator class="q-mb-md" />
@@ -86,10 +86,7 @@
         </template>
 
         <template v-else-if="tab === 'rotation'">
-          <p v-if="!hasRotation" class="text-grey-8">
-            {{ t("analysis.noRotation") }}
-          </p>
-          <RotationTable v-else :rows="rotation" />
+          <SideOutTable :entries="[{ match, side, state }]" :set="set" />
         </template>
 
         <template v-else>
@@ -167,24 +164,34 @@ import CourtMap from "@/components/CourtMap.vue";
 import MatchReport from "@/components/MatchReport.vue";
 import MatchVideo from "@/components/MatchVideo.vue";
 import PlayerTable from "@/components/PlayerTable.vue";
-import RotationTable from "@/components/RotationTable.vue";
+import SideOutTable from "@/components/SideOutTable.vue";
 import { useLabels } from "@/composables/useLabels";
 import { useStatTable } from "@/composables/useStatTable";
 import { useDataStore } from "@/stores/data";
 import { fileName, toCsv } from "@/domain/csv";
 import { computeMatch } from "@/domain/rally";
+import { disciplineOf, isBeach, RULES } from "@/domain/rules";
 import { hasZones, qualitiesFor, SKILLS } from "@/domain/skills";
 import {
   computeStats,
   directions,
   filterActions,
-  matchTable,
-  rotationRows
+  matchTable
 } from "@/domain/stats";
 import { SIDES } from "@/domain/types";
-import type { Quality, Side, Skill, VideoSource } from "@/domain/types";
+import type {
+  AttackType,
+  Quality,
+  Side,
+  Skill,
+  VideoSource
+} from "@/domain/types";
 
 const TABS = ["players", "rotation", "directions", "clips"] as const;
+
+/** Im Beach gibt es keine Läufer, der Reiter zeigt dort Side-outs. */
+const tabLabel = (name: (typeof TABS)[number]) =>
+  t(`analysis.${beach.value && name === "rotation" ? "sideOut" : name}`);
 
 const route = useRoute("//matches/[id]/analysis");
 const { t, qualityLabel } = useLabels();
@@ -193,6 +200,7 @@ const data = useDataStore();
 const video = useTemplateRef<InstanceType<typeof MatchVideo>>("video");
 
 const match = computed(() => data.matches.find(m => m.id === route.params.id));
+const beach = computed(() => !!match.value && isBeach(match.value));
 const state = computed(() => (match.value ? computeMatch(match.value) : null));
 
 const tab = ref<(typeof TABS)[number]>("players");
@@ -202,6 +210,7 @@ const playerId = ref<string | null>(null);
 const skill = ref<Skill | null>(null);
 const quality = ref<Quality | null>(null);
 const setterPosition = ref<number | null>(null);
+const attackType = ref<AttackType | null>(null);
 
 const all = computed(() => ({ label: t("common.all"), value: null }));
 
@@ -220,12 +229,6 @@ const table = computed(() =>
 );
 const { rows, csvRows } = useStatTable(() => table.value);
 
-const rotation = computed(() =>
-  state.value ? rotationRows(state.value, side.value, set.value) : []
-);
-const hasRotation = computed(() =>
-  rotation.value.some(r => r.receiving + r.serving > 0)
-);
 // Richtungen vergleichen nur Gleichartiges: Aufschlag oder Angriff.
 const directionSkill = computed<Skill>(() =>
   skill.value && hasZones(skill.value) ? skill.value : "attack"
@@ -249,7 +252,8 @@ const actions = computed(() =>
         playerId: playerId.value,
         skill: activeSkill.value,
         quality: activeQuality.value,
-        setterPosition: setterPosition.value
+        setterPosition: setterPosition.value,
+        attackType: activeSkill.value === "attack" ? attackType.value : null
       })
     : []
 );
@@ -264,7 +268,12 @@ const filters = computed(() => {
     label: t(`skill.${value}`),
     value
   }));
-  const list = [
+  const list: {
+    label: string;
+    value: string | number | null;
+    options: { label: string; value: string | number | null }[];
+    update: (value: unknown) => void;
+  }[] = [
     {
       label: t("scout.player"),
       value: playerId.value,
@@ -282,8 +291,10 @@ const filters = computed(() => {
           ? skillOptions.filter(o => hasZones(o.value))
           : [all.value, ...skillOptions],
       update: (v: unknown) => (skill.value = v as Skill | null)
-    },
-    {
+    }
+  ];
+  if (!beach.value) {
+    list.push({
       label: t("analysis.setterPosition"),
       value: setterPosition.value,
       options: [
@@ -291,8 +302,8 @@ const filters = computed(() => {
         ...[1, 2, 3, 4, 5, 6].map(value => ({ label: `${value}`, value }))
       ],
       update: (v: unknown) => (setterPosition.value = v as number | null)
-    }
-  ];
+    });
+  }
   const selected = activeSkill.value;
   if (selected) {
     list.push({
@@ -306,6 +317,20 @@ const filters = computed(() => {
         }))
       ],
       update: (v: unknown) => (quality.value = v as Quality | null)
+    });
+  }
+  if (selected === "attack" && match.value?.detailLevel === "detailed") {
+    list.push({
+      label: t("scout.attackType"),
+      value: attackType.value,
+      options: [
+        all.value,
+        ...RULES[disciplineOf(match.value)].attackTypes.map(value => ({
+          label: t(`attackType.${value}`),
+          value
+        }))
+      ],
+      update: (v: unknown) => (attackType.value = v as AttackType | null)
     });
   }
   return list;

@@ -93,11 +93,7 @@
                 </div>
                 <div class="text-h3">{{ current?.score[side] ?? 0 }}</div>
                 <div class="text-caption">
-                  {{
-                    current?.setterPosition[side]
-                      ? t("scout.rotation", { n: current.setterPosition[side] })
-                      : "–"
-                  }}
+                  {{ statusLabel(side) }}
                 </div>
               </div>
             </div>
@@ -113,7 +109,7 @@
                 dense
                 no-caps
                 color="primary"
-                :label="t('set.edit')"
+                :label="t(beach ? 'set.order' : 'set.edit')"
                 @click="openSet(current.number)"
               />
               <q-btn
@@ -137,6 +133,11 @@
 
           <q-separator />
 
+          <q-banner v-if="current?.sideChange" class="bg-amber-2" dense>
+            <template #avatar><q-icon name="sync_alt" /></template>
+            {{ t("scout.sideChange") }}
+          </q-banner>
+
           <q-card-section v-if="current && !current.winner">
             <ScoutPanel
               ref="panel"
@@ -156,6 +157,7 @@
                 @click="addPoint(side)"
               />
               <q-btn
+                v-if="!beach"
                 outline
                 no-caps
                 icon="swap_horiz"
@@ -189,7 +191,8 @@
         </q-card>
       </div>
 
-      <SetDialog
+      <component
+        :is="beach ? BeachSetDialog : SetDialog"
         v-model="setOpen"
         :match="match"
         :number="setNumber"
@@ -197,7 +200,7 @@
         @remove="removeSet"
       />
       <SubstitutionDialog
-        v-if="current"
+        v-if="current && !beach"
         v-model="substituting"
         :match="match"
         :state="current"
@@ -217,7 +220,7 @@
             {{ t("scout.shortcuts") }}
           </q-card-section>
           <q-list dense>
-            <q-item v-for="[keys, label] in SHORTCUTS" :key="label">
+            <q-item v-for="[keys, label] in shortcuts" :key="label">
               <q-item-section side style="width: 170px">
                 <div>
                   <kbd
@@ -251,7 +254,6 @@ import {
   watch
 } from "vue";
 import { useRoute } from "vue-router";
-import { useI18n } from "vue-i18n";
 import { uid, useQuasar } from "quasar";
 import ActionDialog from "@/components/ActionDialog.vue";
 import EventLog from "@/components/EventLog.vue";
@@ -260,8 +262,10 @@ import ScoutPanel, {
   type NewAction,
   type Stamp
 } from "@/components/ScoutPanel.vue";
+import BeachSetDialog from "@/components/BeachSetDialog.vue";
 import SetDialog from "@/components/SetDialog.vue";
 import SubstitutionDialog from "@/components/SubstitutionDialog.vue";
+import { useLabels } from "@/composables/useLabels";
 import { useDataStore } from "@/stores/data";
 import {
   insertEvent,
@@ -269,6 +273,7 @@ import {
   previousId,
   type InsertPoint
 } from "@/domain/insert";
+import { isBeach } from "@/domain/rules";
 import { computeMatch } from "@/domain/rally";
 import { SIDES } from "@/domain/types";
 import type {
@@ -298,7 +303,7 @@ const SHORTCUTS = [
 ] as const;
 
 const route = useRoute("//matches/[id]/scout");
-const { t } = useI18n();
+const { t, playerLabel } = useLabels();
 const $q = useQuasar();
 const data = useDataStore();
 
@@ -306,6 +311,16 @@ const video = useTemplateRef<InstanceType<typeof MatchVideo>>("video");
 const panel = useTemplateRef<InstanceType<typeof ScoutPanel>>("panel");
 
 const match = computed(() => data.matches.find(m => m.id === route.params.id));
+const beach = computed(() => !!match.value && isBeach(match.value));
+/** Im Beach gibt es andere Angriffsarten und keine Wechsel. */
+const shortcuts = computed(() =>
+  SHORTCUTS.filter(([, label]) => !beach.value || label !== "substitution").map(
+    ([keys, label]) =>
+      beach.value && label === "type"
+        ? (["H C L D K", "beachType"] as const)
+        : ([keys, label] as const)
+  )
+);
 const state = computed(() =>
   match.value
     ? computeMatch(match.value)
@@ -361,6 +376,21 @@ const setNumber = ref(1);
 const substituting = ref(false);
 const editing = ref<ActionEvent | null>(null);
 const help = ref(false);
+
+/** Halle: Läuferposition. Beach: wer beim aufschlagenden Team dran ist. */
+function statusLabel(side: Side): string {
+  const set = current.value;
+  if (!match.value || !set) return "–";
+  if (beach.value) {
+    return set.serving === side
+      ? t("scout.server", {
+          player: playerLabel(match.value, side, set.lineup[side][0] ?? null)
+        })
+      : "–";
+  }
+  const position = set.setterPosition[side];
+  return position ? t("scout.rotation", { n: position }) : "–";
+}
 
 function save() {
   if (match.value) void data.saveMatch(match.value);
@@ -568,7 +598,7 @@ function handleKey(event: KeyboardEvent): boolean {
     addPoint(panel.value.side);
     return true;
   }
-  if (event.key.toLowerCase() === "s") {
+  if (event.key.toLowerCase() === "s" && !beach.value) {
     substituting.value = true;
     return true;
   }

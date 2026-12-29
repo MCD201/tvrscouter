@@ -2,15 +2,25 @@ import type { MatchState } from "./rally";
 import {
   computeStats,
   percent,
+  playerRates,
   playerTable,
   rotationRows,
   sideActions,
   type PlayerStats,
   type PlayerTableData,
-  type RotationRow
+  type RotationRow,
+  type SideOutRates
 } from "./stats";
 import { competitionOf } from "./competitions";
-import type { Competition, Match, Player, Side, Team } from "./types";
+import { disciplineOf, isBeach } from "./rules";
+import type {
+  Competition,
+  Discipline,
+  Match,
+  Player,
+  Side,
+  Team
+} from "./types";
 import { opponent } from "./types";
 
 /** Ein Spiel aus Sicht des ausgewerteten Teams. */
@@ -25,8 +35,19 @@ export interface Period {
   to: string;
 }
 
-/** Eine Saison läuft vom 1. Juli bis 30. Juni; offset -1 ist die vorige. */
-export function seasonOf(date: Date, offset = 0): Period {
+/**
+ * In der Halle läuft eine Saison vom 1. Juli bis 30. Juni, im Beach ist es das
+ * Kalenderjahr, damit der Sommer zusammenbleibt. offset -1 ist die vorige.
+ */
+export function seasonOf(
+  date: Date,
+  offset = 0,
+  discipline: Discipline = "indoor"
+): Period {
+  if (discipline === "beach") {
+    const year = date.getFullYear() + offset;
+    return { from: `${year}-01-01`, to: `${year}-12-31` };
+  }
   const start = date.getFullYear() - (date.getMonth() < 6 ? 1 : 0) + offset;
   return { from: `${start}-07-01`, to: `${start + 1}-06-30` };
 }
@@ -60,20 +81,25 @@ export function filterMatches(
   );
 }
 
+export interface PlayedTeam {
+  id: string;
+  name: string;
+  discipline: Discipline;
+  matches: number;
+}
+
 /** Teams mit mindestens einem Spiel, das häufigste zuerst. */
 export function playedTeams(
   matches: readonly Match[],
   teams: readonly Team[]
-): { id: string; name: string; matches: number }[] {
-  const result = new Map<
-    string,
-    { id: string; name: string; matches: number }
-  >();
+): PlayedTeam[] {
+  const result = new Map<string, PlayedTeam>();
   const sorted = [...matches].sort((a, b) => a.date.localeCompare(b.date));
-  for (const { teams: played } of sorted) {
-    for (const { id, name } of [played.home, played.away]) {
+  for (const match of sorted) {
+    for (const { id, name } of [match.teams.home, match.teams.away]) {
       const count = result.get(id)?.matches ?? 0;
-      result.set(id, { id, name, matches: count + 1 });
+      const discipline = disciplineOf(match);
+      result.set(id, { id, name, discipline, matches: count + 1 });
     }
   }
   for (const { id, name } of teams) {
@@ -88,13 +114,13 @@ const actionsOf = ({ match, side }: TeamMatch) => sideActions(match, side);
 export const hasActions = (entry: TeamMatch) => actionsOf(entry).length > 0;
 
 /**
- * Summierte Spielerstatistik. Namen und Nummern kommen aus dem aktuellen
- * Kader, für ausgeschiedene Spieler aus ihrem letzten Spiel.
+ * Alle Spieler eines Teams. Namen und Nummern kommen aus dem aktuellen Kader,
+ * für ausgeschiedene Spieler aus ihrem letzten Spiel.
  */
-export function seasonTable(
+function latestPlayers(
   entries: readonly TeamMatch[],
   roster: readonly Player[]
-): PlayerTableData {
+): Player[] {
   const players = new Map<string, Player>();
   for (const { match, side } of entries) {
     for (const player of match.teams[side].players) {
@@ -102,8 +128,18 @@ export function seasonTable(
     }
   }
   for (const player of roster) players.set(player.id, player);
+  return [...players.values()];
+}
 
-  const table = playerTable([...players.values()], entries.flatMap(actionsOf));
+/** Summierte Spielerstatistik. */
+export function seasonTable(
+  entries: readonly TeamMatch[],
+  roster: readonly Player[]
+): PlayerTableData {
+  const table = playerTable(
+    latestPlayers(entries, roster),
+    entries.flatMap(actionsOf)
+  );
   const played = (id: string | null) =>
     entries.filter(entry => actionsOf(entry).some(a => a.playerId === id))
       .length;
@@ -117,20 +153,53 @@ export function seasonTable(
   };
 }
 
-export function seasonRotation(
-  entries: readonly (TeamMatch & { state: MatchState })[]
-): RotationRow[] {
-  const all = entries.map(({ state, side }) => rotationRows(state, side, null));
-  const sum = (index: number, key: keyof RotationRow) =>
-    all.reduce((total, rows) => total + rows[index]![key], 0);
+export type ComputedMatch = TeamMatch & { state: MatchState };
+
+/** Beach: eine Zeile je Spieler, null für alle Ballwechsel zusammen. */
+export interface PairRow extends SideOutRates {
+  player: Player | null;
+}
+export type SideOutRow = RotationRow | PairRow;
+
+const sumRates = (list: readonly SideOutRates[]): SideOutRates =>
+  list.reduce(
+    (sum, rates) => ({
+      receiving: sum.receiving + rates.receiving,
+      sideOuts: sum.sideOuts + rates.sideOuts,
+      serving: sum.serving + rates.serving,
+      breakPoints: sum.breakPoints + rates.breakPoints
+    }),
+    { receiving: 0, sideOuts: 0, serving: 0, breakPoints: 0 }
+  );
+
+/** Side-out und Breakpunkte, in der Halle je Läufer, im Beach je Spieler. */
+export function sideOutRows(
+  entries: readonly ComputedMatch[],
+  set: number | null = null,
+  roster: readonly Player[] = []
+): SideOutRow[] {
+  if (entries.some(e => isBeach(e.match))) {
+    const players = [...latestPlayers(entries, roster)].sort(
+      (a, b) => a.number - b.number
+    );
+    return [...players, null].map(player => ({
+      player,
+      ...sumRates(
+        entries.map(({ state, side }) =>
+          playerRates(state, side, set, player?.id ?? null)
+        )
+      )
+    }));
+  }
+  const all = entries.map(({ state, side }) => rotationRows(state, side, set));
   return [1, 6, 5, 4, 3, 2].map((setterPosition, index) => ({
     setterPosition,
-    receiving: sum(index, "receiving"),
-    sideOuts: sum(index, "sideOuts"),
-    serving: sum(index, "serving"),
-    breakPoints: sum(index, "breakPoints")
+    ...sumRates(all.map(rows => rows[index]!))
   }));
 }
+
+export const hasSideOutData = (rows: readonly SideOutRow[]) =>
+  rows.some(r => r.receiving + r.serving > 0);
 
 /** Einfache Spiele kennen nur drei Bewertungen, ihre Quoten weichen ab. */
 export function hasMixedLevels(entries: readonly TeamMatch[]): boolean {

@@ -65,12 +65,15 @@ export default {
     invalid: "Die Datei ist keine gültige TVRScouter-Sicherung."
   },
   side: { home: "Heim", away: "Gast" },
+  discipline: { indoor: "Halle", beach: "Beach" },
   position: {
     S: "Zuspiel",
     OH: "Außenangriff",
     MB: "Mittelblock",
     OP: "Diagonal",
-    L: "Libero"
+    L: "Libero",
+    BL: "Block",
+    DF: "Abwehr"
   },
   competitions: {
     manage: "Wettbewerbe",
@@ -93,7 +96,15 @@ export default {
     block: "Block",
     dig: "Abwehr"
   },
-  attackType: { hard: "Hart", roll: "Leger", tip: "Finte" },
+  attackType: {
+    hard: "Hart",
+    roll: "Leger",
+    tip: "Finte",
+    cut: "Cut",
+    line: "Longline-Shot",
+    cross: "Diagonal-Shot",
+    poke: "Poke"
+  },
   quality: {
     serve: {
       perfect: "Ass",
@@ -165,12 +176,15 @@ export default {
     add: "Spiel anlegen",
     editTitle: "Spiel bearbeiten",
     empty: "Noch keine Spiele angelegt.",
+    needTeams_indoor: "Lege zuerst zwei Hallenteams an.",
+    needTeams_beach: "Lege zuerst zwei Beach-Teams an.",
     needTeams: "Für ein Spiel werden zwei Teams benötigt.",
     date: "Datum",
     home: "Heimteam",
     away: "Gastteam",
     competition: "Wettbewerb",
     bestOf: "Modus",
+    bestOf1: "1 Satz",
     bestOf3: "2 Gewinnsätze",
     bestOf5: "3 Gewinnsätze",
     level: "Detailtiefe",
@@ -184,7 +198,11 @@ export default {
     label: "Satz {n}",
     start: "Satz {n} starten",
     edit: "Aufstellung",
+    order: "Aufschlagfolge",
     firstServe: "Erster Aufschlag",
+    firstServer: "Erster Aufschläger {team}",
+    beachHint:
+      "Danach wechseln sich beide Spieler bei jedem neuen Aufschlagrecht ab.",
     setter: "Zuspieler (Läufer)",
     lineupHint: "Startaufstellung, Position 1 schlägt zuerst auf.",
     duplicate: "Ein Spieler steht mehrfach in der Aufstellung.",
@@ -195,6 +213,8 @@ export default {
   },
   scout: {
     rotation: "Läufer {n}",
+    server: "Aufschlag: {player}",
+    sideChange: "Seitenwechsel",
     point: "Punkt {team}",
     substitution: "Wechsel",
     out: "Raus",
@@ -235,6 +255,7 @@ export default {
     skills: "Aufschlag, Annahme, Zuspiel, Angriff, Block, Abwehr",
     quality: "Bewertung von # bis = (speichert die Aktion)",
     type: "Angriffsart: hart, leger, Finte",
+    beachType: "Angriffsart: hart, Cut, Longline-Shot, Diagonal-Shot, Poke",
     zones: "Nach der Aktionstaste: Start- und Zielzone",
     point: "Punkt ohne Aktion für das gewählte Team",
     play: "Video abspielen oder anhalten",
@@ -325,6 +346,9 @@ export default {
     ofTotal: "{part} von {total}",
     noRotation:
       "Keine Rotationsdaten. Dafür müssen Aufstellung und Zuspieler eingetragen sein.",
+    noSideOut: "Noch keine Ballwechsel erfasst.",
+    sideOutHint:
+      "Side-out zählt beim annehmenden, Breakpunkt beim aufschlagenden Spieler. Gesamt enthält auch Ballwechsel ohne erfasste Annahme, etwa Aufschlagfehler des Gegners.",
     from: "Von Zone",
     to: "In Zone",
     count: "Anzahl",
