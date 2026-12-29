@@ -6,11 +6,18 @@ interface VideoHandle {
   handle: FileSystemFileHandle;
 }
 
+interface Setting {
+  key: "backupFolder" | "deviceId" | "lastBackupAt";
+  value: unknown;
+}
+
 class ScouterDb extends Dexie {
   teams!: Table<Team, string>;
   matches!: Table<Match, string>;
   /** Verweise auf lokale Videodateien, nicht die Videos selbst. */
   videoHandles!: Table<VideoHandle, string>;
+
+  settings!: Table<Setting, string>;
 
   constructor() {
     super("tvrscouter");
@@ -19,6 +26,7 @@ class ScouterDb extends Dexie {
       matches: "id",
       videoHandles: "matchId"
     });
+    this.version(2).stores({ settings: "key" });
   }
 }
 

@@ -88,6 +88,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQuasar } from "quasar";
 import MatchDialog from "@/components/MatchDialog.vue";
+import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
 import { computeMatch } from "@/domain/rally";
 import type { Match } from "@/domain/types";
@@ -95,6 +96,7 @@ import type { Match } from "@/domain/types";
 const { t } = useI18n();
 const $q = useQuasar();
 const data = useDataStore();
+const backup = useBackupStore();
 const open = ref(false);
 const selected = ref<Match | null>(null);
 
@@ -118,6 +120,9 @@ function remove(match: Match) {
   $q.dialog({
     message: t("matches.deleteConfirm", { name: title(match) }),
     cancel: true
-  }).onOk(() => void data.deleteMatch(match.id));
+  }).onOk(async () => {
+    await backup.snapshot();
+    await data.deleteMatch(match.id);
+  });
 }
 </script>
