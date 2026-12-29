@@ -10,6 +10,11 @@ export default {
     notFound: "Dieses Spiel gibt es nicht (mehr).",
     saveFailed: "Speichern fehlgeschlagen. Bitte eine Sicherung exportieren."
   },
+  update: {
+    available: "Eine neue Version ist verfügbar.",
+    reload: "Jetzt aktualisieren",
+    later: "Später"
+  },
   nav: {
     matches: "Spiele",
     teams: "Teams",

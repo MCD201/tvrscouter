@@ -38,11 +38,15 @@ pnpm run lint:check
 # or: yarn/npm/bun run lint:check
 ```
 
-### Build the app for production
+### Build the app for production (PWA)
 
 ```bash
-quasar build
+npm run build
 ```
+
+Das Ergebnis liegt in `dist/pwa` und muss über https (oder `localhost`)
+ausgeliefert werden. Liegt die App in einem Unterordner, vorher `publicPath` in
+`quasar.config.ts` setzen.
 
 ### Customize the configuration
 

@@ -44,17 +44,37 @@ import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { exportFile, useQuasar } from "quasar";
 import { useDataStore } from "@/stores/data";
+import { onUpdateAvailable } from "@/composables/appUpdate";
 import { createBackup, parseBackup } from "@/domain/backup";
 
 const { t } = useI18n();
 const $q = useQuasar();
 const data = useDataStore();
 const ready = ref(false);
+onUpdateAvailable(apply => {
+  $q.notify({
+    message: t("update.available"),
+    timeout: 0,
+    position: "top",
+    actions: [
+      {
+        label: t("update.reload"),
+        color: "yellow",
+        noCaps: true,
+        handler: apply
+      },
+      { label: t("update.later"), color: "white", noCaps: true }
+    ]
+  });
+});
+
 const input = useTemplateRef<HTMLInputElement>("input");
 
 onMounted(async () => {
   await data.load();
   ready.value = true;
+  // Ohne Zusage darf der Browser lokale Daten bei Platzmangel löschen.
+  await navigator.storage?.persist?.();
 });
 
 function exportBackup() {

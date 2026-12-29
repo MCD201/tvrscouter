@@ -50,6 +50,11 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Videos werden nicht kopiert. Chrome und Edge merken sich den Verweis auf die
   Datei, andere Browser fragen nach jedem Neuladen erneut.
 
+- Die PWA startet nach dem ersten Besuch offline (YouTube braucht Internet). Neue
+  Versionen werden erst nach Bestätigung übernommen, nie mitten im Scouten.
+- Die Daten gehören zur Internetadresse und zum Browser. Bei einem Wechsel der
+  Adresse vorher eine Sicherung exportieren und danach importieren.
+
 ## Live erfassen und Video später verknüpfen
 
 1. Ohne Video scouten; jede Aktion erhält die Uhrzeit.
@@ -60,8 +65,7 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 
 ## Noch offen
 
-- Auslieferung: installierbare Web-App (PWA), Desktop-App oder Webseite. YouTube
-  braucht in jedem Fall Internet und eine über http(s) geladene Seite.
+- Hosting: Die Web-App braucht eine https-Adresse.
 - Auswertung über mehrere Spiele hinweg.
 - Aktionen nachträglich in die Mitte einfügen (bisher: ändern und löschen).
 - Mehrere Videodateien pro Spiel.
