@@ -4,6 +4,19 @@
       <q-form @submit="save">
         <q-card-section class="q-gutter-y-md">
           <div class="text-h6">{{ t("scout.editAction") }}</div>
+          <q-btn-toggle
+            :model-value="draft.side"
+            no-caps
+            spread
+            unelevated
+            color="grey-3"
+            text-color="black"
+            toggle-color="primary"
+            :options="
+              SIDES.map(value => ({ value, label: match.teams[value].name }))
+            "
+            @update:model-value="selectSide"
+          />
           <q-select
             v-model="draft.playerId"
             outlined
@@ -41,6 +54,40 @@
             "
             :label="t('scout.quality')"
           />
+          <q-select
+            v-if="match.detailLevel === 'detailed' && draft.skill === 'attack'"
+            v-model="attackType"
+            outlined
+            clearable
+            emit-value
+            map-options
+            :options="
+              ATTACK_TYPES.map(value => ({
+                value,
+                label: t(`attackType.${value}`)
+              }))
+            "
+            :label="t('scout.attackType')"
+          />
+          <q-input
+            v-model="time"
+            outlined
+            :label="t('scout.videoTime')"
+            :error="!timeValid"
+            :error-message="t('scout.videoTimeInvalid')"
+            hide-bottom-space
+          >
+            <template v-if="currentTime !== null" #append>
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="primary"
+                :label="t('scout.videoTimeNow')"
+                @click="useCurrentTime"
+              />
+            </template>
+          </q-input>
           <CourtMap
             v-if="match.detailLevel === 'detailed' && hasZones(draft.skill)"
             interactive
@@ -55,7 +102,7 @@
             color="primary"
             no-caps
             type="submit"
-            :disable="!qualities.includes(draft.quality)"
+            :disable="!qualities.includes(draft.quality) || !timeValid"
             :label="t('common.save')"
           />
         </q-card-actions>
@@ -69,17 +116,42 @@ import { computed, ref, watch } from "vue";
 import CourtMap from "./CourtMap.vue";
 import { useLabels } from "@/composables/useLabels";
 import { hasZones, qualitiesFor, SKILLS } from "@/domain/skills";
-import type { ActionEvent, Match, Zone } from "@/domain/types";
+import { SIDES } from "@/domain/types";
+import type {
+  ActionEvent,
+  AttackType,
+  Match,
+  Side,
+  Zone
+} from "@/domain/types";
+import { formatTime, parseTime } from "@/domain/video";
 
-const props = defineProps<{ match: Match; action: ActionEvent | null }>();
+const props = defineProps<{
+  match: Match;
+  action: ActionEvent | null;
+  /** Aktuelle Videostelle, null ohne geladenes Video. */
+  clock: () => number | null;
+}>();
 const emit = defineEmits<{ save: [action: ActionEvent]; close: [] }>();
 const { t, qualityLabel } = useLabels();
 
+const ATTACK_TYPES: readonly AttackType[] = ["hard", "roll", "tip"];
+
 const draft = ref<ActionEvent | null>(null);
+const attackType = ref<AttackType | null>(null);
+const time = ref("");
+/** Stand beim Öffnen; unverändert bleibt die genaue Zeit erhalten. */
+const shownTime = ref("");
+const currentTime = ref<number | null>(null);
 watch(
   () => props.action,
   action => {
-    if (action) draft.value = { ...action };
+    if (!action) return;
+    draft.value = { ...action };
+    attackType.value = action.attackType ?? null;
+    time.value = shownTime.value =
+      action.videoTime === null ? "" : formatTime(action.videoTime);
+    currentTime.value = props.clock();
   }
 );
 
@@ -87,6 +159,21 @@ watch(
 const qualities = computed(() =>
   draft.value ? qualitiesFor(draft.value.skill, "detailed") : []
 );
+
+const timeValid = computed(
+  () => time.value === shownTime.value || parseTime(time.value) !== null
+);
+
+function selectSide(side: Side) {
+  if (!draft.value || side === draft.value.side) return;
+  draft.value.side = side;
+  draft.value.playerId = null;
+}
+
+function useCurrentTime() {
+  const now = props.clock();
+  if (now !== null) time.value = formatTime(now);
+}
 
 function pick(half: "left" | "right", zone: Zone) {
   if (!draft.value) return;
@@ -101,7 +188,16 @@ function save() {
     delete action.startZone;
     delete action.endZone;
   }
-  if (action.skill !== "attack") delete action.attackType;
+  if (action.skill === "attack" && attackType.value) {
+    action.attackType = attackType.value;
+  } else {
+    delete action.attackType;
+  }
+  if (time.value !== shownTime.value) {
+    action.videoTime = parseTime(time.value);
+    // Von Hand gesetzt: Späteres Verknüpfen darf die Zeit nicht verschieben.
+    action.live = false;
+  }
   emit("save", action);
   emit("close");
 }

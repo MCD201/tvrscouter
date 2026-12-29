@@ -88,6 +88,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQuasar } from "quasar";
 import MatchDialog from "@/components/MatchDialog.vue";
+import { formatDate } from "@/composables/useLabels";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
 import { computeMatch } from "@/domain/rally";
@@ -112,8 +113,6 @@ const rows = computed(() =>
 
 const title = (match: Match) =>
   `${match.teams.home.name} – ${match.teams.away.name}`;
-
-const formatDate = (date: string) => date.split("-").reverse().join(".");
 
 function edit(match: Match | null) {
   selectedId.value = match?.id ?? null;

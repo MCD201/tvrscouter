@@ -2,7 +2,7 @@
   <q-banner
     v-if="!hidden && (problem || backup.reminderDue)"
     dense
-    class="bg-amber-2"
+    class="bg-amber-2 print-hide"
   >
     <template #avatar><q-icon name="warning" /></template>
     <template v-if="problem">

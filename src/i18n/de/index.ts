@@ -184,6 +184,7 @@ export default {
     out: "Raus",
     in: "Rein",
     undo: "Rückgängig",
+    redo: "Wiederherstellen",
     log: "Aktionen",
     insertAfter: "Danach nachtragen",
     insertStart: "Am Satzanfang nachtragen",
@@ -203,6 +204,10 @@ export default {
     player: "Spieler",
     skill: "Aktion",
     quality: "Bewertung",
+    attackType: "Angriffsart",
+    videoTime: "Videozeit (Min:Sek)",
+    videoTimeInvalid: "Bitte als Min:Sek angeben, zum Beispiel 12:34.",
+    videoTimeNow: "Aktuelle Stelle",
     deleteConfirm:
       "Eintrag löschen? Spielstand und Rotation werden neu berechnet.",
     sync: "Aktuelle Videostelle zuordnen",
@@ -220,6 +225,8 @@ export default {
     seek: "5 Sekunden zurück oder vor",
     rate: "Langsamer oder schneller",
     undo: "Letzten Eintrag rückgängig machen",
+    redo: "Entfernten Eintrag wiederherstellen",
+    substitution: "Wechsel eintragen",
     escape: "Eingabe verwerfen, sonst Nachtragen beenden"
   },
   video: {
@@ -238,6 +245,10 @@ export default {
     rotation: "Rotation",
     directions: "Richtungen",
     clips: "Videoclips",
+    csv: "CSV",
+    csvFor: "Statistik {team}",
+    csvFailed: "Die Datei konnte nicht gespeichert werden.",
+    print: "Drucken / PDF",
     set: "Satz",
     team: "Team",
     points: "Pkt.",

@@ -14,3 +14,22 @@ kbd {
   font-size: 0.85em;
   text-align: center;
 }
+
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  .q-notifications {
+    display: none;
+  }
+  // Der Platz für die ausgeblendete Kopfzeile ist fest eingetragen.
+  .q-page-container {
+    padding: 0 !important;
+  }
+  .q-page {
+    min-height: 0 !important;
+    padding: 0;
+  }
+}

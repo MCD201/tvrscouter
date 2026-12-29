@@ -88,6 +88,18 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 
 Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 
+## Korrigieren
+
+- Bearbeiten ändert Team, Spieler, Aktion, Bewertung, Angriffsart, Zonen und
+  Videozeit. Eine von Hand gesetzte Videozeit verschiebt sich beim späteren
+  Verknüpfen nicht mehr.
+- Rückgängig und Löschen lassen sich bis zur nächsten Eingabe wiederherstellen.
+
+## Weitergeben
+
+- CSV: Spielertabelle des gewählten Teams und Satzes, für deutsches Excel.
+- Drucken / PDF: Spielertabellen und Rotation aller erfassten Teams.
+
 ## Live erfassen und Video später verknüpfen
 
 1. Ohne Video scouten; jede Aktion erhält die Uhrzeit.
@@ -100,5 +112,4 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 
 - Auswertung über mehrere Spiele hinweg.
 - Mehrere Videodateien pro Spiel.
-- Export der Statistik als PDF oder CSV.
 - Einwilligung der Spielerinnen und Spieler bei Weitergabe von Namen und Videos.

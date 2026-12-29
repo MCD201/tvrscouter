@@ -35,6 +35,17 @@
               :label="t('scout.undo')"
               @click="undo"
             />
+            <q-btn
+              flat
+              dense
+              round
+              icon="redo"
+              :disable="!removed.length"
+              :aria-label="t('scout.redo')"
+              @click="redo"
+            >
+              <q-tooltip>{{ t("scout.redo") }}</q-tooltip>
+            </q-btn>
           </div>
           <q-separator />
           <EventLog
@@ -196,6 +207,7 @@
       <ActionDialog
         :match="match"
         :action="editing"
+        :clock="() => video?.getTime() ?? null"
         @save="replaceAction"
         @close="editing = null"
       />
@@ -279,7 +291,9 @@ const SHORTCUTS = [
   ["Leertaste", "play"],
   ["← →", "seek"],
   [", .", "rate"],
+  ["S", "substitution"],
   ["Strg+Z", "undo"],
+  ["Strg+Y", "redo"],
   ["Esc", "escape"]
 ] as const;
 
@@ -320,6 +334,15 @@ const currentEvents = computed(
   () => match.value?.events.filter(e => e.set === current.value?.number) ?? []
 );
 
+interface Removed {
+  event: MatchEvent;
+  index: number;
+  /** Beim Nachtragen entstanden, kehrt also auch dorthin zurück. */
+  added: boolean;
+}
+/** Entfernte Einträge seit der letzten Eingabe, der neueste zuletzt. */
+const removed = ref<Removed[]>([]);
+
 /** Beim Nachtragen nur Nachgetragenes, nie das Ende des Satzes. */
 const undoId = computed(() =>
   insertion.value
@@ -350,6 +373,7 @@ const clock = (): Stamp => ({
 
 function append(event: MatchEvent) {
   if (!match.value) return;
+  removed.value = [];
   if (insertion.value) {
     insertEvent(match.value, insertion.value, event);
     insertion.value.afterId = event.id;
@@ -374,6 +398,7 @@ function stopInsert() {
 
 // Ein anderer Tab kann die Stelle entfernt haben.
 watch(match, value => {
+  removed.value = [];
   const point = insertion.value;
   if (!point) return;
   const exists = point.afterId
@@ -385,6 +410,11 @@ watch(match, value => {
 function dropEvent(id: string) {
   if (!match.value) return;
   const point = insertion.value;
+  const index = match.value.events.findIndex(e => e.id === id);
+  const event = match.value.events[index];
+  if (!event) return;
+  const added = point?.added.includes(id) ?? false;
+  removed.value.push({ event, index, added });
   if (point) {
     if (point.afterId === id) point.afterId = previousId(match.value, id);
     point.added = point.added.filter(x => x !== id);
@@ -422,6 +452,25 @@ function undo() {
   if (undoId.value) dropEvent(undoId.value);
 }
 
+function redo() {
+  const last = removed.value.pop();
+  if (!match.value || !last) return;
+  const { event, index, added } = last;
+  match.value.events.splice(index, 0, event);
+  const point = insertion.value;
+  if (
+    point &&
+    added &&
+    point.set === event.set &&
+    point.afterId === previousId(match.value, event.id)
+  ) {
+    point.afterId = event.id;
+    point.added.push(event.id);
+  }
+  shownSet.value = event.set;
+  save();
+}
+
 function removeEvent(id: string) {
   $q.dialog({ message: t("scout.deleteConfirm"), cancel: true }).onOk(() =>
     dropEvent(id)
@@ -440,6 +489,8 @@ function sync(id: string) {
   const time = video.value?.getTime() ?? null;
   if (!match.value || time === null) return;
   syncLiveEvents(match.value, id, time);
+  // Entfernte Einträge kämen sonst ohne passende Videozeit zurück.
+  removed.value = [];
   save();
   $q.notify({ type: "positive", message: t("scout.synced") });
 }
@@ -465,6 +516,7 @@ function saveSet(setup: SetSetup) {
 
 function removeSet() {
   insertion.value = null;
+  removed.value = [];
   match.value?.sets.pop();
   setOpen.value = false;
   save();
@@ -473,8 +525,10 @@ function removeSet() {
 /** Liefert true, wenn die Taste verarbeitet wurde. */
 function handleKey(event: KeyboardEvent): boolean {
   if (event.ctrlKey || event.metaKey) {
-    if (event.key.toLowerCase() !== "z" || event.shiftKey) return false;
-    undo();
+    const key = event.key.toLowerCase();
+    if (key === "y" || (key === "z" && event.shiftKey)) redo();
+    else if (key === "z") undo();
+    else return false;
     return true;
   }
   if (event.altKey) return false;
@@ -512,6 +566,10 @@ function handleKey(event: KeyboardEvent): boolean {
   if (!panel.value) return false;
   if (event.key.toLowerCase() === "p") {
     addPoint(panel.value.side);
+    return true;
+  }
+  if (event.key.toLowerCase() === "s") {
+    substituting.value = true;
     return true;
   }
   return panel.value.handleKey(event.key);

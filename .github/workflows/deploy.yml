@@ -13,7 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,11 +33,6 @@ jobs:
             src-pwa/package-lock.json
       - run: npm ci
       - run: npm ci --prefix src-pwa
-      # Nur für die Typprüfung; ohne Skripte entfällt der Electron-Download
-      - run: npm ci --prefix src-electron --ignore-scripts
-      - run: npm run lint:check
-      - run: npm run typecheck
-      - run: npm test
       - id: pages
         uses: actions/configure-pages@v6
       - run: npm run build
