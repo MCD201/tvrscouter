@@ -1,0 +1,112 @@
+<template>
+  <q-btn-dropdown flat no-caps :icon="icon" :label="label">
+    <q-list style="min-width: 300px">
+      <q-item>
+        <q-item-section>
+          <q-item-label>
+            {{
+              backup.folder
+                ? t("backup.autoOn", { folder: backup.folder })
+                : t("backup.autoOff")
+            }}
+          </q-item-label>
+          <q-item-label caption>{{ lastText }}</q-item-label>
+          <q-item-label v-if="!backup.supported" caption>
+            {{ t("backup.unsupported") }}
+          </q-item-label>
+        </q-item-section>
+      </q-item>
+      <q-separator />
+      <template v-if="backup.supported">
+        <q-item v-close-popup clickable @click="chooseFolder">
+          <q-item-section>
+            {{ t(backup.folder ? "backup.changeFolder" : "backup.setup") }}
+          </q-item-section>
+        </q-item>
+        <q-item
+          v-if="backup.folder"
+          v-close-popup
+          clickable
+          @click="backup.disable()"
+        >
+          <q-item-section>{{ t("backup.disable") }}</q-item-section>
+        </q-item>
+        <q-separator />
+      </template>
+      <q-item v-close-popup clickable @click="backup.exportManually()">
+        <q-item-section>{{ t("backup.export") }}</q-item-section>
+      </q-item>
+      <q-item v-close-popup clickable @click="input?.click()">
+        <q-item-section>{{ t("backup.import") }}</q-item-section>
+      </q-item>
+    </q-list>
+  </q-btn-dropdown>
+  <input
+    ref="input"
+    type="file"
+    accept=".json,application/json"
+    hidden
+    @change="importBackup"
+  />
+</template>
+
+<script setup lang="ts">
+import { computed, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
+import { date, useQuasar } from "quasar";
+import { useBackupActions } from "@/composables/useBackupActions";
+import { useBackupStore } from "@/stores/backup";
+import { useDataStore } from "@/stores/data";
+import { parseBackup } from "@/domain/backup";
+
+const { t } = useI18n();
+const $q = useQuasar();
+const data = useDataStore();
+const backup = useBackupStore();
+const { chooseFolder } = useBackupActions();
+const input = useTemplateRef<HTMLInputElement>("input");
+
+const icon = computed(() => {
+  if (backup.status === "off") return "save";
+  return backup.status === "ok" ? "check_circle" : "warning";
+});
+const label = computed(() => {
+  if (backup.status === "off") return t("backup.menu");
+  return backup.status === "ok" ? t("backup.active") : t("backup.paused");
+});
+
+const lastText = computed(() => {
+  if (backup.lastAt === null) return t("backup.never");
+  const time = date.formatDate(backup.lastAt, "HH:mm");
+  const today = date.isSameDate(backup.lastAt, Date.now(), "day");
+  return t("backup.last", {
+    time: today
+      ? t("backup.today", { time })
+      : `${date.formatDate(backup.lastAt, "DD.MM.YYYY")}, ${time}`
+  });
+});
+
+async function importBackup() {
+  const file = input.value?.files?.[0];
+  if (!file || !input.value) return;
+  const content = parseBackup(await file.text());
+  input.value.value = "";
+  if (!content) {
+    $q.notify({ type: "negative", message: t("backup.invalid") });
+    return;
+  }
+  $q.dialog({
+    title: t("backup.import"),
+    message: t("backup.confirm", {
+      teams: content.teams.length,
+      matches: content.matches.length
+    }),
+    cancel: true
+  }).onOk(async () => {
+    await backup.snapshot();
+    if (await data.importBackup(content)) {
+      $q.notify({ type: "positive", message: t("backup.done") });
+    }
+  });
+}
+</script>

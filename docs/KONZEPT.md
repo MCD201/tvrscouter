@@ -55,6 +55,17 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Die Daten gehören zur Internetadresse und zum Browser. Bei einem Wechsel der
   Adresse vorher eine Sicherung exportieren und danach importieren.
 
+## Datensicherung
+
+- Automatisch (Chrome und Edge am Computer): Nach Wahl eines Ordners schreibt die
+  App etwa zehn Sekunden nach einer Änderung und bei jedem Start dorthin.
+- Pro Gerät und Tag entsteht eine Datei, die letzten 30 bleiben. Vor dem Löschen
+  eines Spiels und vor einem Import wird zusätzlich ein eigener Stand abgelegt.
+- Andere Dateien im Ordner werden nie verändert, auch nicht die Sicherungen
+  anderer Geräte.
+- Ohne automatische Sicherung erinnert die App nach sieben Tagen.
+- Videos sind nicht enthalten, nur Teams, Spiele und Aktionen.
+
 ## Live erfassen und Video später verknüpfen
 
 1. Ohne Video scouten; jede Aktion erhält die Uhrzeit.

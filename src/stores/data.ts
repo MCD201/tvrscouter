@@ -13,6 +13,8 @@ export const useDataStore = defineStore("data", () => {
   const { t } = useI18n({ useScope: "global" });
   const teams = ref<Team[]>([]);
   const matches = ref<Match[]>([]);
+  /** Steigt mit jeder gespeicherten Änderung, Auslöser der Sicherung. */
+  const revision = ref(0);
   let loading: Promise<void> | null = null;
 
   function load(): Promise<void> {
@@ -26,6 +28,7 @@ export const useDataStore = defineStore("data", () => {
   async function persist(write: () => Promise<unknown>): Promise<boolean> {
     try {
       await write();
+      revision.value++;
       return true;
     } catch (error) {
       console.error(error);
@@ -80,6 +83,7 @@ export const useDataStore = defineStore("data", () => {
   return {
     teams,
     matches,
+    revision,
     load,
     saveTeam,
     saveMatch,

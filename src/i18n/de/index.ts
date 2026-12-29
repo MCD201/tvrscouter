@@ -23,6 +23,26 @@ export default {
   },
   backup: {
     menu: "Datensicherung",
+    active: "Automatisch gesichert",
+    paused: "Sicherung pausiert",
+    autoOn: "Automatische Sicherung in „{folder}“",
+    autoOff: "Automatische Sicherung ist aus",
+    unsupported:
+      "Die automatische Sicherung gibt es nur in Chrome und Edge am Computer.",
+    setup: "Automatisch in Ordner sichern",
+    changeFolder: "Anderen Ordner wählen",
+    disable: "Automatische Sicherung ausschalten",
+    resume: "Sicherung fortsetzen",
+    folderFailed: "Der Ordner konnte nicht verwendet werden.",
+    permission:
+      "Die automatische Sicherung in „{folder}“ ist pausiert. Der Browser braucht erneut deine Erlaubnis.",
+    writeFailed:
+      "Die automatische Sicherung in „{folder}“ ist fehlgeschlagen. Gibt es den Ordner noch?",
+    reminder:
+      "Deine Spiele sind nur in diesem Browser gespeichert und nicht aktuell gesichert.",
+    last: "Zuletzt gesichert: {time}",
+    today: "heute, {time}",
+    never: "Noch nie gesichert",
     export: "Sicherung exportieren",
     import: "Sicherung importieren",
     confirm:
