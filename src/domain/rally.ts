@@ -3,6 +3,7 @@ import type {
   Lineup,
   Match,
   MatchEvent,
+  Quality,
   SetSetup,
   Side,
   Skill
@@ -25,10 +26,17 @@ export interface Rally {
   receiverId: string | null;
 }
 
+/** Erster Angriff nach der eigenen Annahme oder jeder spätere. */
+export type AttackOrigin =
+  | { kind: "reception"; quality: Quality }
+  | { kind: "counter" };
+
 export interface EventContext {
   event: MatchEvent;
   scoreAfter: Score;
   setterPosition: Record<Side, number | null>;
+  /** Nur bei Angriffen; null, wenn die Annahme davor fehlt. */
+  attackOrigin: AttackOrigin | null;
 }
 
 export interface SetState {
@@ -43,6 +51,8 @@ export interface SetState {
   rallyOpen: boolean;
   lastAction: ActionEvent | null;
   winner: Side | null;
+  /** Einträge nach dem Satzende, mit dem Spielstand am Satzende. */
+  overrun: { score: Score; count: number } | null;
   /** Nur Beach: Vor dem nächsten Aufschlag wechseln die Teams die Seite. */
   sideChange: boolean;
   rallies: Rally[];
@@ -80,6 +90,32 @@ function setWinner(score: Score, target: number): Side | null {
   if (score.home >= target && score.home - score.away >= 2) return "home";
   if (score.away >= target && score.away - score.home >= 2) return "away";
   return null;
+}
+
+/**
+ * Ordnet einen Angriff ein. `before` sind die Aktionen desselben Ballwechsels
+ * davor. War schon der Gegner am Ball oder das eigene Team in Abwehr oder
+ * Angriff, ist es ein Gegenangriff.
+ */
+function attackOrigin(
+  side: Side,
+  before: readonly ActionEvent[],
+  serving: Side
+): AttackOrigin | null {
+  let reception: Quality | null = null;
+  for (const action of before) {
+    if (action.side !== side) {
+      if (action.skill !== "serve") return { kind: "counter" };
+    } else if (action.skill === "receive") {
+      // Überspielt: Der Gegner hatte den Ball, auch wenn er nicht erfasst wird.
+      if (action.quality === "/") return { kind: "counter" };
+      reception = action.quality;
+    } else if (action.skill !== "set") {
+      return { kind: "counter" };
+    }
+  }
+  if (reception) return { kind: "reception", quality: reception };
+  return serving === side ? { kind: "counter" } : null;
 }
 
 /** Position 2 rückt auf 1, Position 1 ans Ende. Im Beach tauschen beide. */
@@ -123,6 +159,7 @@ function computeSet(
     rallyOpen: false,
     lastAction: null,
     winner: null,
+    overrun: null,
     sideChange: false,
     rallies: []
   };
@@ -135,6 +172,9 @@ function computeSet(
   let lastSkill: Partial<Record<Side, Skill>> = {};
   let serverId: string | null = null;
   let receiverId: string | null = null;
+  /** Aktionen des laufenden oder eben beendeten Ballwechsels. */
+  let rallyActions: ActionEvent[] = [];
+  let endScore: Score | null = null;
   let rallySetters = { ...state.setterPosition };
 
   const finishRally = (winner: Side) => {
@@ -160,10 +200,18 @@ function computeSet(
     state.rallyOpen = false;
     lastSkill = {};
     state.winner = setWinner(state.score, target);
+    if (state.winner) endScore ??= state.score;
+  };
+
+  const checkOverrun = () => {
+    if (!endScore) return;
+    const count = (state.overrun?.count ?? 0) + 1;
+    state.overrun = { score: endScore, count };
   };
 
   for (const event of match.events) {
     if (event.set !== setup.number) continue;
+    let origin: AttackOrigin | null = null;
 
     if (event.type === "substitution") {
       const index = state.lineup[event.side].indexOf(event.outId);
@@ -178,6 +226,7 @@ function computeSet(
         }
       }
     } else if (event.type === "point") {
+      checkOverrun();
       rallySetters = { ...state.setterPosition };
       finishRally(event.side);
       closing = null;
@@ -196,6 +245,11 @@ function computeSet(
       if (isCounterpart) {
         // Gehört noch zum eben beendeten Ballwechsel.
         const rally = state.rallies.at(-1);
+        if (rally && event.skill === "attack") {
+          // Der beendende Block oder Abwehrfehler ist dieselbe Berührung.
+          const before = rallyActions.filter(a => a !== closing?.event);
+          origin = attackOrigin(event.side, before, rally.serving);
+        }
         if (rally && event.skill === "serve") {
           rally.serverId = event.playerId ?? rally.serverId;
         } else if (rally && event.skill === "receive") {
@@ -203,6 +257,12 @@ function computeSet(
         }
         closing = null;
       } else {
+        checkOverrun();
+        if (!state.rallyOpen) rallyActions = [];
+        if (event.skill === "attack") {
+          origin = attackOrigin(event.side, rallyActions, state.serving);
+        }
+        rallyActions.push(event);
         rallySetters = { ...state.setterPosition };
         if (event.skill === "serve") serverId = event.playerId;
         else if (event.skill === "receive") receiverId ??= event.playerId;
@@ -222,7 +282,8 @@ function computeSet(
     contexts.set(event.id, {
       event,
       scoreAfter: { ...state.score },
-      setterPosition: rallySetters
+      setterPosition: rallySetters,
+      attackOrigin: origin
     });
   }
   const played = state.score.home + state.score.away;

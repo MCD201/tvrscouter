@@ -63,6 +63,8 @@
           />
         </div>
 
+        <SetWarnings class="q-mb-md" :match="match" :state="state" />
+
         <q-tabs v-model="tab" no-caps align="left" active-color="primary">
           <q-tab
             v-for="name in TABS"
@@ -106,7 +108,14 @@
             />
           </div>
 
-          <template v-if="tab === 'directions'">
+          <AttackTable
+            v-if="tab === 'attack'"
+            :entries="[{ match, side, state }]"
+            :set="set"
+            :player-id="playerId"
+          />
+
+          <template v-else-if="tab === 'directions'">
             <p v-if="!directionList.length" class="text-grey-8">
               {{ t("analysis.noDirections") }}
             </p>
@@ -159,11 +168,13 @@
 import { computed, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { exportFile, useQuasar } from "quasar";
+import AttackTable from "@/components/AttackTable.vue";
 import ClipList from "@/components/ClipList.vue";
 import CourtMap from "@/components/CourtMap.vue";
 import MatchReport from "@/components/MatchReport.vue";
 import MatchVideo from "@/components/MatchVideo.vue";
 import PlayerTable from "@/components/PlayerTable.vue";
+import SetWarnings from "@/components/SetWarnings.vue";
 import SideOutTable from "@/components/SideOutTable.vue";
 import { useLabels } from "@/composables/useLabels";
 import { useStatTable } from "@/composables/useStatTable";
@@ -187,7 +198,7 @@ import type {
   VideoSource
 } from "@/domain/types";
 
-const TABS = ["players", "rotation", "directions", "clips"] as const;
+const TABS = ["players", "attack", "rotation", "directions", "clips"] as const;
 
 /** Im Beach gibt es keine Läufer, der Reiter zeigt dort Side-outs. */
 const tabLabel = (name: (typeof TABS)[number]) =>
@@ -282,17 +293,18 @@ const filters = computed(() => {
         ...roster.map(p => ({ label: `${p.number} ${p.name}`, value: p.id }))
       ],
       update: (v: unknown) => (playerId.value = v as string | null)
-    },
-    {
-      label: t("scout.skill"),
-      value: activeSkill.value,
-      options:
-        tab.value === "directions"
-          ? skillOptions.filter(o => hasZones(o.value))
-          : [all.value, ...skillOptions],
-      update: (v: unknown) => (skill.value = v as Skill | null)
     }
   ];
+  if (tab.value === "attack") return list;
+  list.push({
+    label: t("scout.skill"),
+    value: activeSkill.value,
+    options:
+      tab.value === "directions"
+        ? skillOptions.filter(o => hasZones(o.value))
+        : [all.value, ...skillOptions],
+    update: (v: unknown) => (skill.value = v as Skill | null)
+  });
   if (!beach.value) {
     list.push({
       label: t("analysis.setterPosition"),

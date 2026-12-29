@@ -16,6 +16,12 @@
         </h2>
         <PlayerTable :data="part.table" />
       </section>
+      <section v-if="part.table.total.attack.total" class="part">
+        <h2 class="text-subtitle1 q-my-xs">
+          {{ match.teams[part.side].name }} · {{ t("analysis.attack") }}
+        </h2>
+        <AttackTable :entries="part.entries" :set="set" />
+      </section>
       <section
         v-if="hasSideOutData(sideOutRows(part.entries, set))"
         class="part"
@@ -31,6 +37,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import AttackTable from "./AttackTable.vue";
 import PlayerTable from "./PlayerTable.vue";
 import SideOutTable from "./SideOutTable.vue";
 import { formatDate, useLabels } from "@/composables/useLabels";
