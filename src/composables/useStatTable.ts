@@ -1,13 +1,7 @@
 import { computed } from "vue";
 import { useLabels } from "./useLabels";
-import type { MatchState } from "@/domain/rally";
-import {
-  computeStats,
-  filterActions,
-  playerRows,
-  type PlayerStats
-} from "@/domain/stats";
-import type { Match, Side, Skill } from "@/domain/types";
+import type { PlayerStats, PlayerTableData } from "@/domain/stats";
+import type { Skill } from "@/domain/types";
 
 interface Column {
   /** Aktion, unter der die Spalte steht; null für die ersten Spalten. */
@@ -57,16 +51,8 @@ const COLUMNS: readonly Column[] = [
   { skill: "dig", label: "total", value: s => s.digs }
 ];
 
-export interface StatTableSource {
-  match: Match;
-  state: MatchState;
-  side: Side;
-  /** null für alle Sätze. */
-  set: number | null;
-}
-
 /** Spielerstatistik als Tabelle, für Bildschirm, Druck und CSV. */
-export function useStatTable(source: () => StatTableSource) {
+export function useStatTable(source: () => PlayerTableData) {
   const { t } = useLabels();
 
   const columns = computed(() =>
@@ -88,54 +74,52 @@ export function useStatTable(source: () => StatTableSource) {
       }))
   );
 
+  const withMatches = computed(() => source().matches !== undefined);
+
   /** Eine Zeile je Spieler und zuletzt die Summe; leer ohne Aktionen. */
   const rows = computed(() => {
-    const { match, state, side, set } = source();
-    const players = playerRows(match, side, set);
+    const { rows: players, total, matches } = source();
     if (!players.length) return [];
-    const row = (
-      key: string,
-      playerId: string | null,
-      label: string,
-      stats: PlayerStats
-    ) => ({
-      key,
-      playerId,
-      label,
-      total: key === "total",
-      values: COLUMNS.map(column => column.value(stats))
-    });
+    const values = (stats: PlayerStats) =>
+      COLUMNS.map(column => column.value(stats));
     return [
-      ...players.map(({ player, stats }) =>
-        row(
-          player?.id ?? "none",
-          player?.id ?? null,
-          player
-            ? `${player.number} ${player.name}`.trim()
-            : t("common.unknownPlayer"),
-          stats
-        )
-      ),
-      row(
-        "total",
-        null,
-        t("analysis.sum"),
-        computeStats(filterActions(match, state, { side, set }))
-      )
+      ...players.map(({ player, stats, matches: played }) => ({
+        key: player?.id ?? "none",
+        playerId: player?.id ?? null,
+        label: player
+          ? `${player.number} ${player.name}`.trim()
+          : t("common.unknownPlayer"),
+        total: false,
+        matches: played ?? null,
+        values: values(stats)
+      })),
+      {
+        key: "total",
+        playerId: null,
+        label: t("analysis.sum"),
+        total: true,
+        matches: matches ?? null,
+        values: values(total)
+      }
     ];
   });
 
   const csvRows = () => [
     [
       t("scout.player"),
+      ...(withMatches.value ? [t("nav.matches")] : []),
       ...columns.value.map(({ skill, text, percent }) =>
         [skill && t(`skill.${skill}`), text, percent && "(%)"]
           .filter(Boolean)
           .join(" ")
       )
     ],
-    ...rows.value.map(row => [row.label, ...row.values])
+    ...rows.value.map(row => [
+      row.label,
+      ...(withMatches.value ? [row.matches] : []),
+      ...row.values
+    ])
   ];
 
-  return { columns, groups, rows, csvRows };
+  return { withMatches, columns, groups, rows, csvRows };
 }

@@ -59,11 +59,17 @@ export const useBackupStore = defineStore("backup", () => {
 
   /** Liest aus der Datenbank: Der Speicher eines zweiten Tabs kann alt sein. */
   async function write(target: PermissionHandle, snapshot: boolean) {
-    const [teams, matches] = await db.transaction(
+    const [teams, matches, competitions] = await db.transaction(
       "r",
       db.teams,
       db.matches,
-      () => Promise.all([db.teams.toArray(), db.matches.toArray()])
+      db.competitions,
+      () =>
+        Promise.all([
+          db.teams.toArray(),
+          db.matches.toArray(),
+          db.competitions.toArray()
+        ])
     );
     if (!teams.length && !matches.length) return;
 
@@ -71,7 +77,9 @@ export const useBackupStore = defineStore("backup", () => {
     const file = await target.getFileHandle(name, { create: true });
     // Ersetzt die Datei erst beim Schließen, ein Abbruch lässt die alte stehen.
     const stream = await file.createWritable();
-    await stream.write(JSON.stringify(createBackup(teams, matches)));
+    await stream.write(
+      JSON.stringify(createBackup({ teams, matches, competitions }))
+    );
     await stream.close();
     await setLastAt();
 
@@ -182,7 +190,7 @@ export const useBackupStore = defineStore("backup", () => {
   }
 
   async function exportManually(): Promise<boolean> {
-    const backup = createBackup(data.teams, data.matches);
+    const backup = createBackup(data);
     const ok = exportFile(
       `tvrscouter-${backup.exportedAt.slice(0, 10)}.json`,
       JSON.stringify(backup),

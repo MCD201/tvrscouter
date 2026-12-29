@@ -1,4 +1,4 @@
-import type { Match, Team } from "./types";
+import type { Competition, Match, Team } from "./types";
 
 export const BACKUP_VERSION = 1;
 
@@ -8,15 +8,24 @@ export interface Backup {
   exportedAt: string;
   teams: Team[];
   matches: Match[];
+  /** Leer bei Sicherungen älterer Versionen. */
+  competitions: Competition[];
 }
 
-export function createBackup(teams: Team[], matches: Match[]): Backup {
+export type BackupContent = Pick<Backup, "teams" | "matches" | "competitions">;
+
+export function createBackup({
+  teams,
+  matches,
+  competitions
+}: BackupContent): Backup {
   return {
     app: "tvrscouter",
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     teams,
-    matches
+    matches,
+    competitions
   };
 }
 
@@ -39,6 +48,15 @@ function isTeam(v: unknown): v is Team {
   );
 }
 
+function isCompetition(v: unknown): v is Competition {
+  return (
+    isObject(v) &&
+    typeof v.id === "string" &&
+    isVersion(v.updatedAt) &&
+    typeof v.name === "string"
+  );
+}
+
 function isSideSetup(v: unknown): boolean {
   return isObject(v) && Array.isArray(v.lineup) && v.lineup.length === 6;
 }
@@ -49,6 +67,9 @@ function isMatch(v: unknown): v is Match {
     typeof v.id === "string" &&
     isVersion(v.updatedAt) &&
     typeof v.date === "string" &&
+    (v.competition === undefined ||
+      v.competition === null ||
+      typeof v.competition === "string") &&
     (v.bestOf === 3 || v.bestOf === 5) &&
     isObject(v.teams) &&
     isTeam(v.teams.home) &&
@@ -76,6 +97,7 @@ export function parseBackup(text: string): Backup | null {
   } catch {
     return null;
   }
+  if (isObject(data)) data.competitions ??= [];
   if (
     !isObject(data) ||
     data.app !== "tvrscouter" ||
@@ -83,7 +105,9 @@ export function parseBackup(text: string): Backup | null {
     !Array.isArray(data.teams) ||
     !data.teams.every(isTeam) ||
     !Array.isArray(data.matches) ||
-    !data.matches.every(isMatch)
+    !data.matches.every(isMatch) ||
+    !Array.isArray(data.competitions) ||
+    !data.competitions.every(isCompetition)
   ) {
     return null;
   }

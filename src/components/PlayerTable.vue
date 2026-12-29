@@ -3,6 +3,7 @@
     <thead>
       <tr>
         <th rowspan="2" class="text-left">{{ t("scout.player") }}</th>
+        <th v-if="withMatches" rowspan="2">{{ t("nav.matches") }}</th>
         <th
           v-for="column in columns.filter(c => !c.skill)"
           :key="column.key"
@@ -40,6 +41,7 @@
         @click="row.playerId && $emit('select', row.playerId)"
       >
         <td class="text-left">{{ row.label }}</td>
+        <td v-if="withMatches">{{ row.matches }}</td>
         <td
           v-for="(column, index) in columns"
           :key="column.key"
@@ -58,12 +60,13 @@
 
 <script setup lang="ts">
 import { percentLabel, useLabels } from "@/composables/useLabels";
-import { useStatTable, type StatTableSource } from "@/composables/useStatTable";
+import { useStatTable } from "@/composables/useStatTable";
+import type { PlayerTableData } from "@/domain/stats";
 
-const props = defineProps<StatTableSource>();
+const props = defineProps<{ data: PlayerTableData }>();
 defineEmits<{ select: [playerId: string] }>();
 const { t } = useLabels();
-const { columns, groups, rows } = useStatTable(() => props);
+const { withMatches, columns, groups, rows } = useStatTable(() => props.data);
 </script>
 
 <style scoped lang="scss">

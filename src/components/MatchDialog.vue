@@ -26,6 +26,27 @@
             type="date"
             :label="t('matches.date')"
           />
+          <div class="row items-center no-wrap q-gutter-x-sm">
+            <q-select
+              v-model="competition"
+              class="col"
+              outlined
+              clearable
+              emit-value
+              map-options
+              :options="competitionOptions"
+              :label="t('matches.competition')"
+            />
+            <q-btn
+              flat
+              round
+              icon="edit"
+              :aria-label="t('competitions.title')"
+              @click="editing = true"
+            >
+              <q-tooltip>{{ t("competitions.title") }}</q-tooltip>
+            </q-btn>
+          </div>
           <div v-for="group in groups" :key="group.key">
             <div class="text-caption text-grey-8">{{ group.label }}</div>
             <q-btn-toggle
@@ -61,6 +82,7 @@
         </q-card-actions>
       </q-form>
     </q-card>
+    <CompetitionDialog v-model="editing" />
   </q-dialog>
 </template>
 
@@ -68,6 +90,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { date, uid, useQuasar } from "quasar";
+import CompetitionDialog from "./CompetitionDialog.vue";
 import { useDataStore } from "@/stores/data";
 import { SIDES } from "@/domain/types";
 import type { DetailLevel, Match, Side, Team } from "@/domain/types";
@@ -83,6 +106,7 @@ interface Form {
   home: string | null;
   away: string | null;
   date: string;
+  competition: string | null;
   bestOf: 3 | 5;
   detailLevel: DetailLevel;
   scouted: Side | "both";
@@ -92,11 +116,28 @@ const initial = (): Form => ({
   home: props.match?.teams.home.id ?? null,
   away: props.match?.teams.away.id ?? null,
   date: props.match?.date ?? date.formatDate(Date.now(), "YYYY-MM-DD"),
+  // Bei alten Spielen leer lassen, statt still einen Wettbewerb zu setzen.
+  competition: props.match
+    ? (props.match.competition ?? null)
+    : (data.competitions.find(c => c.id === "league")?.id ??
+      data.sortedCompetitions[0]?.id ??
+      null),
   bestOf: props.match?.bestOf ?? 5,
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
 });
 const form = ref<Form>(initial());
+
+const editing = ref(false);
+const competitionOptions = computed(() =>
+  data.sortedCompetitions.map(c => ({ label: c.name, value: c.id }))
+);
+/** Ein gelöschter Wettbewerb erscheint als leer statt mit seiner Kennung. */
+const competition = computed({
+  get: () =>
+    data.competitions.find(c => c.id === form.value.competition)?.id ?? null,
+  set: id => (form.value.competition = id)
+});
 
 const teamOptions = computed(() =>
   data.teams.map(team => ({ label: team.name, value: team.id }))

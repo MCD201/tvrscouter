@@ -10,16 +10,11 @@
       <template v-if="set"> · {{ t("set.label", { n: set }) }}</template>
     </p>
     <template v-for="part in parts" :key="part.side">
-      <section v-if="part.hasPlayers" class="part">
+      <section v-if="part.table.rows.length" class="part">
         <h2 class="text-subtitle1 q-my-xs">
           {{ match.teams[part.side].name }}
         </h2>
-        <PlayerTable
-          :match="match"
-          :state="state"
-          :side="part.side"
-          :set="set"
-        />
+        <PlayerTable :data="part.table" />
       </section>
       <section v-if="part.hasRotation" class="part">
         <h2 class="text-subtitle1 q-my-xs">
@@ -37,7 +32,7 @@ import PlayerTable from "./PlayerTable.vue";
 import RotationTable from "./RotationTable.vue";
 import { formatDate, useLabels } from "@/composables/useLabels";
 import type { MatchState } from "@/domain/rally";
-import { playerRows, rotationRows } from "@/domain/stats";
+import { matchTable, rotationRows } from "@/domain/stats";
 import { SIDES } from "@/domain/types";
 import type { Match } from "@/domain/types";
 
@@ -55,7 +50,7 @@ const parts = computed(() =>
     return {
       side,
       rotation,
-      hasPlayers: playerRows(props.match, side, props.set).length > 0,
+      table: matchTable(props.match, side, props.set),
       hasRotation: rotation.some(r => r.receiving + r.serving > 0)
     };
   })

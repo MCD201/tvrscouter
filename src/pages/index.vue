@@ -11,6 +11,11 @@
             :label="t('nav.matches')"
           />
           <q-route-tab to="/teams" icon="groups" :label="t('nav.teams')" />
+          <q-route-tab
+            to="/season"
+            icon="trending_up"
+            :label="t('nav.season')"
+          />
         </q-tabs>
         <q-space />
         <BackupMenu />

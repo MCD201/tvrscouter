@@ -41,6 +41,7 @@ declare module 'vue-router/auto-routes' {
       | '//(index)'
       | '//matches/[id]/analysis'
       | '//matches/[id]/scout'
+      | '//season'
       | '//teams'
     >,
     '//(index)': RouteRecordInfo<
@@ -62,6 +63,13 @@ declare module 'vue-router/auto-routes' {
       '/matches/:id/scout',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
+      | never
+    >,
+    '//season': RouteRecordInfo<
+      '//season',
+      '/season',
+      Record<never, never>,
+      Record<never, never>,
       | never
     >,
     '//teams': RouteRecordInfo<
@@ -97,6 +105,7 @@ declare module 'vue-router/auto-routes' {
         | '//(index)'
         | '//matches/[id]/analysis'
         | '//matches/[id]/scout'
+        | '//season'
         | '//teams'
       views:
         | 'default'
@@ -122,6 +131,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/index/matches/[id]/scout.vue': {
       routes:
         | '//matches/[id]/scout'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/season.vue': {
+      routes:
+        | '//season'
       views:
         | never
       pathParamNames:

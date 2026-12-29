@@ -20,6 +20,7 @@ export default {
   nav: {
     matches: "Spiele",
     teams: "Teams",
+    season: "Saison",
     scout: "Scouten",
     analysis: "Auswertung"
   },
@@ -48,10 +49,12 @@ export default {
     export: "Sicherung exportieren",
     import: "Sicherung importieren",
     plan: {
-      added: "Neu: {teams} Teams, {matches} Spiele.",
-      newer: "In der Sicherung neuer: {teams} Teams, {matches} Spiele.",
+      added:
+        "Neu: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe.",
+      newer:
+        "In der Sicherung neuer: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe.",
       conflicts:
-        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele."
+        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe."
     },
     keep: "Diese hier behalten",
     replace: "Durch die Sicherung ersetzen",
@@ -68,6 +71,18 @@ export default {
     MB: "Mittelblock",
     OP: "Diagonal",
     L: "Libero"
+  },
+  competitions: {
+    manage: "Wettbewerbe",
+    title: "Wettbewerbe bearbeiten",
+    name: "Name",
+    add: "Wettbewerb hinzufügen",
+    usage: "{n} Spiele",
+    empty: "Keine Wettbewerbe angelegt.",
+    invalid: "Jeder Wettbewerb braucht einen eigenen Namen.",
+    orphaned:
+      "Beim Speichern stehen {n} Spiele ohne Wettbewerb da. Die Spiele selbst bleiben erhalten.",
+    none: "Ohne Wettbewerb"
   },
   level: { simple: "Einfach", medium: "Mittel", detailed: "Detailliert" },
   skill: {
@@ -154,6 +169,7 @@ export default {
     date: "Datum",
     home: "Heimteam",
     away: "Gastteam",
+    competition: "Wettbewerb",
     bestOf: "Modus",
     bestOf3: "2 Gewinnsätze",
     bestOf5: "3 Gewinnsätze",
@@ -239,6 +255,45 @@ export default {
     remove: "Video entfernen",
     failed: "Das Video konnte nicht geladen werden.",
     speed: "Tempo"
+  },
+  season: {
+    title: "Auswertung über mehrere Spiele",
+    team: "Team",
+    period: "Zeitraum",
+    current: "Laufende Saison",
+    previous: "Vorige Saison",
+    all: "Alle Spiele",
+    custom: "Eigener Zeitraum",
+    from: "Von",
+    to: "Bis",
+    competitions: "Wettbewerb",
+    noMatches: "Noch keine Spiele angelegt.",
+    noneInPeriod: "In dieser Auswahl gibt es keine Spiele.",
+    empty: "Für dieses Team wurden in diesen Spielen keine Aktionen erfasst.",
+    mixed:
+      "Enthält Spiele der Stufe „Einfach“. Dort gibt es nur drei Bewertungen, Quoten wie „Annahme positiv“ sind daher nur eingeschränkt vergleichbar.",
+    trend: "Verlauf",
+    metric: "Kennzahl",
+    wholeTeam: "Ganzes Team",
+    matches: "Spiele ({n} von {total} ausgewertet)",
+    against: "gegen {team}",
+    attempts: "{n} Versuche",
+    noTrend: "Für diese Kennzahl gibt es in diesen Spielen keine Werte.",
+    playerHint: "Klick auf eine Zeile zeigt den Verlauf des Spielers.",
+    include: "Spiel gegen {team} einbeziehen",
+    open: "Auswertung des Spiels öffnen",
+    file: "Saison"
+  },
+  metric: {
+    efficiency: "Angriffseffizienz",
+    killRate: "Angriffsquote",
+    positive: "Annahme positiv",
+    perfect: "Annahme perfekt",
+    serveErrors: "Aufschlagfehlerquote",
+    aces: "Asse",
+    blocks: "Blockpunkte",
+    points: "Punkte",
+    errors: "Fehler"
   },
   analysis: {
     players: "Spieler",

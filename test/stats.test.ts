@@ -5,7 +5,7 @@ import {
   computeStats,
   directions,
   filterActions,
-  playerRows,
+  matchTable,
   rotationRows
 } from "@/domain/stats";
 import { parseYouTubeId, syncLiveEvents } from "@/domain/video";
@@ -40,7 +40,7 @@ describe("Statistik", () => {
       action("home", "attack", "#", { playerId: "h3" }),
       action("home", "attack", "#")
     ];
-    expect(playerRows(m, "home", null).map(r => r.player?.id)).toEqual([
+    expect(matchTable(m, "home", null).rows.map(r => r.player?.id)).toEqual([
       "h3",
       undefined
     ]);
@@ -118,7 +118,11 @@ describe("Sicherung", () => {
   it("übersteht Export und Import, weist Fremdes ab", () => {
     const m = match();
     m.events = [point("home")];
-    const backup = createBackup([m.teams.home], [m]);
+    const backup = createBackup({
+      teams: [m.teams.home],
+      matches: [m],
+      competitions: [{ id: "x", name: "Kreispokal" }]
+    });
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
     expect(parseBackup("{}")).toBeNull();
     expect(parseBackup("kein json")).toBeNull();

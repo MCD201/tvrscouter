@@ -27,6 +27,13 @@ export interface Team {
   players: Player[];
 }
 
+export interface Competition {
+  id: string;
+  /** Wie bei Team. */
+  updatedAt?: number;
+  name: string;
+}
+
 export type VideoSource =
   | { kind: "file"; name: string }
   | { kind: "youtube"; videoId: string };
@@ -90,6 +97,8 @@ export interface Match {
   date: string;
   /** Kopie der Kader, damit alte Spiele von Kaderänderungen unberührt bleiben. */
   teams: Record<Side, Team>;
+  /** Kennung des Wettbewerbs; fehlt bei Spielen älterer Versionen. */
+  competition?: string | null;
   bestOf: 3 | 5;
   detailLevel: DetailLevel;
   scouted: Side | "both";
