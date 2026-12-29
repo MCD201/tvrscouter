@@ -1,0 +1,405 @@
+<template>
+  <q-page padding>
+    <h1 class="text-h5 q-mt-none q-mb-md print-hide">
+      {{ t("season.title") }}
+    </h1>
+    <p v-if="!team" class="text-grey-8">{{ t("season.noMatches") }}</p>
+    <template v-else>
+      <div class="row q-gutter-sm items-center q-mb-md print-hide">
+        <q-select
+          :model-value="team.id"
+          class="filter"
+          dense
+          outlined
+          emit-value
+          map-options
+          :options="teams.map(x => ({ label: x.name, value: x.id }))"
+          :label="t('season.team')"
+          @update:model-value="selectTeam"
+        />
+        <q-select
+          v-model="filter.period"
+          class="filter"
+          dense
+          outlined
+          emit-value
+          map-options
+          :options="periodOptions"
+          :label="t('season.period')"
+        />
+        <template v-if="filter.period === 'custom'">
+          <q-input
+            v-model="filter.from"
+            dense
+            outlined
+            stack-label
+            type="date"
+            :label="t('season.from')"
+          />
+          <q-input
+            v-model="filter.to"
+            dense
+            outlined
+            stack-label
+            type="date"
+            :label="t('season.to')"
+          />
+        </template>
+        <q-select
+          v-model="filter.competitions"
+          class="filter"
+          dense
+          outlined
+          multiple
+          emit-value
+          map-options
+          stack-label
+          :options="competitionOptions"
+          :display-value="competitionText"
+          :label="t('season.competitions')"
+        />
+        <q-space />
+        <q-btn
+          flat
+          no-caps
+          color="primary"
+          icon="download"
+          :disable="!table.rows.length"
+          :label="t('analysis.csv')"
+          @click="exportCsv"
+        />
+        <q-btn
+          flat
+          no-caps
+          color="primary"
+          icon="print"
+          :disable="!selected.length"
+          :label="t('analysis.print')"
+          @click="print"
+        />
+      </div>
+
+      <div class="print-only q-mb-md">
+        <h1 class="text-h6 q-my-none">{{ team.name }}</h1>
+        {{ periodText }} · {{ competitionText }} · {{ matchCount }}
+      </div>
+
+      <p v-if="!candidates.length" class="text-grey-8">
+        {{ t("season.noneInPeriod") }}
+      </p>
+      <template v-else>
+        <q-banner v-if="mixed" class="bg-blue-1 q-mb-md" rounded>
+          {{ t("season.mixed") }}
+        </q-banner>
+
+        <section class="q-mb-lg">
+          <h2 class="text-subtitle1 q-mt-none q-mb-sm">
+            {{ t("analysis.players") }}
+          </h2>
+          <p v-if="!table.rows.length" class="text-grey-8">
+            {{ t("season.empty") }}
+          </p>
+          <template v-else>
+            <PlayerTable :data="table" @select="filter.playerId = $event" />
+            <p class="text-caption text-grey-8 q-mt-sm print-hide">
+              {{ t("season.playerHint") }}
+            </p>
+          </template>
+        </section>
+
+        <section class="q-mb-lg trend">
+          <div class="row items-center q-gutter-sm q-mb-sm">
+            <h2 class="text-subtitle1 q-my-none">
+              {{ t("season.trend") }}: {{ metricText }} · {{ playerText }}
+            </h2>
+            <q-space />
+            <q-select
+              v-model="filter.metric"
+              class="filter print-hide"
+              dense
+              outlined
+              emit-value
+              map-options
+              :options="metricOptions"
+              :label="t('season.metric')"
+            />
+            <q-select
+              :model-value="playerId"
+              class="filter print-hide"
+              dense
+              outlined
+              emit-value
+              map-options
+              :options="playerOptions"
+              :label="t('scout.player')"
+              @update:model-value="filter.playerId = $event"
+            />
+          </div>
+          <TrendChart
+            v-if="hasTrend"
+            :points="chartPoints"
+            :percent="percent"
+            :label="`${metricText}, ${playerText}`"
+          />
+          <p v-else class="text-grey-8">{{ t("season.noTrend") }}</p>
+        </section>
+
+        <div class="row q-col-gutter-lg">
+          <section class="col-12 col-lg-6">
+            <h2 class="text-subtitle1 q-mt-none q-mb-sm">{{ matchCount }}</h2>
+            <q-list bordered separator dense>
+              <q-item
+                v-for="row in matchRows"
+                :key="row.id"
+                class="match"
+                :class="{ 'print-hide': !row.included }"
+              >
+                <q-item-section side class="print-hide">
+                  <q-checkbox
+                    dense
+                    :model-value="row.included"
+                    :aria-label="t('season.include', { team: row.opponent })"
+                    @update:model-value="toggle(row.id)"
+                  />
+                </q-item-section>
+                <q-item-section :class="{ 'text-grey-7': !row.included }">
+                  <q-item-label>
+                    {{ t("season.against", { team: row.opponent }) }}
+                    {{ row.sets }}
+                  </q-item-label>
+                  <q-item-label caption>{{ row.caption }}</q-item-label>
+                </q-item-section>
+                <q-item-section side class="text-black">
+                  {{ row.value }}
+                  <q-item-label v-if="row.attempts" caption>
+                    {{ row.attempts }}
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side class="print-hide">
+                  <q-btn
+                    flat
+                    round
+                    dense
+                    icon="chevron_right"
+                    :to="`/matches/${row.id}/analysis`"
+                    :aria-label="t('season.open')"
+                  />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </section>
+
+          <section class="col-12 col-lg-6">
+            <h2 class="text-subtitle1 q-mt-none q-mb-sm">
+              {{ t("analysis.rotation") }}
+            </h2>
+            <p v-if="!hasRotation" class="text-grey-8">
+              {{ t("analysis.noRotation") }}
+            </p>
+            <RotationTable v-else :rows="rotation" />
+          </section>
+        </div>
+      </template>
+    </template>
+  </q-page>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { exportFile, useQuasar } from "quasar";
+import PlayerTable from "@/components/PlayerTable.vue";
+import RotationTable from "@/components/RotationTable.vue";
+import TrendChart from "@/components/TrendChart.vue";
+import { seasonFilter as filter } from "@/composables/seasonFilter";
+import { formatDate, percentLabel, useLabels } from "@/composables/useLabels";
+import { useStatTable } from "@/composables/useStatTable";
+import { useDataStore } from "@/stores/data";
+import { fileName, toCsv } from "@/domain/csv";
+import { computeMatch } from "@/domain/rally";
+import {
+  filterMatches,
+  hasMixedLevels,
+  METRIC_KEYS,
+  METRICS,
+  playedTeams,
+  seasonOf,
+  seasonRotation,
+  seasonTable,
+  setsFor,
+  teamMatches,
+  trend,
+  type CompetitionFilter,
+  type Period
+} from "@/domain/season";
+import { COMPETITIONS, opponent } from "@/domain/types";
+
+const { t } = useLabels();
+const $q = useQuasar();
+const data = useDataStore();
+
+const teams = computed(() => playedTeams(data.matches, data.teams));
+const team = computed(
+  () => teams.value.find(x => x.id === filter.teamId) ?? teams.value[0] ?? null
+);
+
+function selectTeam(id: string) {
+  filter.teamId = id;
+  filter.playerId = null;
+}
+
+const periodOptions = (["current", "previous", "all", "custom"] as const).map(
+  value => ({ value, label: t(`season.${value}`) })
+);
+const period = computed<Period>(() => {
+  if (filter.period === "all") return { from: "", to: "" };
+  if (filter.period === "custom") return { from: filter.from, to: filter.to };
+  return seasonOf(new Date(), filter.period === "previous" ? -1 : 0);
+});
+const periodText = computed(() => {
+  const { from, to } = period.value;
+  if (!from && !to) return t("season.all");
+  return `${from ? formatDate(from) : "…"} – ${to ? formatDate(to) : "…"}`;
+});
+
+const competitionLabel = (value: CompetitionFilter) =>
+  t(`competition.${value}`);
+const competitionOptions = [...COMPETITIONS, "none" as const].map(value => ({
+  value,
+  label: competitionLabel(value)
+}));
+const competitionText = computed(() =>
+  filter.competitions.length
+    ? filter.competitions.map(competitionLabel).join(", ")
+    : t("common.all")
+);
+
+/** Passend zu den Filtern, auch einzeln abgewählte. */
+const candidates = computed(() =>
+  team.value
+    ? filterMatches(
+        teamMatches(data.matches, team.value.id),
+        period.value,
+        filter.competitions
+      ).map(entry => ({ ...entry, state: computeMatch(entry.match) }))
+    : []
+);
+const selected = computed(() =>
+  candidates.value.filter(({ match }) => !filter.excluded.includes(match.id))
+);
+const matchCount = computed(() =>
+  t("season.matches", {
+    n: selected.value.length,
+    total: candidates.value.length
+  })
+);
+
+function toggle(id: string) {
+  filter.excluded = filter.excluded.includes(id)
+    ? filter.excluded.filter(x => x !== id)
+    : [...filter.excluded, id];
+}
+
+const table = computed(() =>
+  seasonTable(
+    selected.value,
+    data.teams.find(x => x.id === team.value?.id)?.players ?? []
+  )
+);
+const { csvRows } = useStatTable(() => table.value);
+const mixed = computed(() => hasMixedLevels(selected.value));
+
+const rotation = computed(() => seasonRotation(selected.value));
+const hasRotation = computed(() =>
+  rotation.value.some(r => r.receiving + r.serving > 0)
+);
+
+const metricOptions = METRIC_KEYS.map(value => ({
+  value,
+  label: t(`metric.${value}`)
+}));
+const metricText = computed(() => t(`metric.${filter.metric}`));
+const percent = computed(() => "attempts" in METRICS[filter.metric]);
+
+const playerOptions = computed(() => [
+  { value: null, label: t("season.wholeTeam") },
+  ...table.value.rows.flatMap(({ player }) =>
+    player
+      ? [{ value: player.id, label: `${player.number} ${player.name}`.trim() }]
+      : []
+  )
+]);
+/** Ohne Aktionen in der Auswahl fällt der Spieler auf das Team zurück. */
+const playerId = computed(() =>
+  playerOptions.value.some(o => o.value === filter.playerId)
+    ? filter.playerId
+    : null
+);
+const playerText = computed(
+  () => playerOptions.value.find(o => o.value === playerId.value)!.label
+);
+
+const attemptsText = (attempts: number | null) =>
+  attempts === null ? "" : t("season.attempts", { n: attempts });
+const valueText = (value: number | null) =>
+  percent.value ? percentLabel(value) : `${value ?? "–"}`;
+
+const points = computed(() =>
+  trend(selected.value, playerId.value, filter.metric)
+);
+const hasTrend = computed(() => points.value.some(p => p.value !== null));
+const chartPoints = computed(() =>
+  points.value.map(({ entry: { match, side }, value, attempts }) => ({
+    key: match.id,
+    label: formatDate(match.date).slice(0, 6),
+    details: [
+      t("season.against", { team: match.teams[opponent(side)].name }),
+      formatDate(match.date),
+      attemptsText(attempts)
+    ].filter(Boolean),
+    value
+  }))
+);
+
+/** Neueste zuerst; zugleich die Werte des Verlaufs als Tabelle. */
+const matchRows = computed(() =>
+  candidates.value
+    .map(({ match, side, state }) => {
+      const point = points.value.find(p => p.entry.match.id === match.id);
+      return {
+        id: match.id,
+        included: !!point,
+        opponent: match.teams[opponent(side)].name,
+        sets: setsFor(state, side).join(":"),
+        caption: [
+          formatDate(match.date),
+          competitionLabel(match.competition ?? "none"),
+          t(`level.${match.detailLevel}`)
+        ].join(" · "),
+        value: point ? valueText(point.value) : "",
+        attempts: point ? attemptsText(point.attempts) : ""
+      };
+    })
+    .reverse()
+);
+
+function exportCsv() {
+  if (!team.value) return;
+  const { from, to } = period.value;
+  const name = fileName(t("season.file"), team.value.name, from, to);
+  if (exportFile(`${name}.csv`, toCsv(csvRows()), "text/csv") !== true) {
+    $q.notify({ type: "negative", message: t("analysis.csvFailed") });
+  }
+}
+
+const print = () => window.print();
+</script>
+
+<style scoped>
+.filter {
+  min-width: 180px;
+}
+.trend,
+.match {
+  break-inside: avoid;
+}
+</style>

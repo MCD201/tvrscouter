@@ -116,24 +116,39 @@ export interface PlayerRow {
   /** null steht für Aktionen ohne zugeordneten Spieler. */
   player: Player | null;
   stats: PlayerStats;
+  /** Anzahl der Spiele, nur bei mehreren. */
+  matches?: number;
 }
 
-export function playerRows(
+export interface PlayerTableData {
+  rows: PlayerRow[];
+  total: PlayerStats;
+  matches?: number;
+}
+
+export function sideActions(
   match: Match,
   side: Side,
-  set: number | null
-): PlayerRow[] {
-  const actions = match.events.filter(
+  set: number | null = null
+): ActionEvent[] {
+  return match.events.filter(
     (e): e is ActionEvent =>
       e.type === "action" && e.side === side && (!set || e.set === set)
   );
+}
+
+/** Eine Zeile je Spieler mit Aktionen, nach Nummer, und die Summe. */
+export function playerTable(
+  players: readonly Player[],
+  actions: ActionEvent[]
+): PlayerTableData {
   const byPlayer = new Map<string | null, ActionEvent[]>();
   for (const action of actions) {
     const list = byPlayer.get(action.playerId) ?? [];
     list.push(action);
     byPlayer.set(action.playerId, list);
   }
-  const rows: PlayerRow[] = [...match.teams[side].players]
+  const rows: PlayerRow[] = [...players]
     .sort((a, b) => a.number - b.number)
     .filter(p => byPlayer.has(p.id))
     .map(player => ({
@@ -144,8 +159,11 @@ export function playerRows(
   if (unassigned) {
     rows.push({ player: null, stats: computeStats(unassigned) });
   }
-  return rows;
+  return { rows, total: computeStats(actions) };
 }
+
+export const matchTable = (match: Match, side: Side, set: number | null) =>
+  playerTable(match.teams[side].players, sideActions(match, side, set));
 
 export interface RotationRow {
   setterPosition: number;

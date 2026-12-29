@@ -1,5 +1,13 @@
 export type Side = "home" | "away";
 export type DetailLevel = "simple" | "medium" | "detailed";
+export const COMPETITIONS = [
+  "league",
+  "cup",
+  "tournament",
+  "friendly"
+] as const;
+export type Competition = (typeof COMPETITIONS)[number];
+
 export type Position = "S" | "OH" | "MB" | "OP" | "L";
 
 export type Skill = "serve" | "receive" | "set" | "attack" | "block" | "dig";
@@ -90,6 +98,8 @@ export interface Match {
   date: string;
   /** Kopie der Kader, damit alte Spiele von Kaderänderungen unberührt bleiben. */
   teams: Record<Side, Team>;
+  /** Fehlt bei Spielen älterer Versionen, bis es nachgetragen wird. */
+  competition?: Competition | null;
   bestOf: 3 | 5;
   detailLevel: DetailLevel;
   scouted: Side | "both";

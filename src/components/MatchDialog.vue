@@ -69,8 +69,14 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { date, uid, useQuasar } from "quasar";
 import { useDataStore } from "@/stores/data";
-import { SIDES } from "@/domain/types";
-import type { DetailLevel, Match, Side, Team } from "@/domain/types";
+import { COMPETITIONS, SIDES } from "@/domain/types";
+import type {
+  Competition,
+  DetailLevel,
+  Match,
+  Side,
+  Team
+} from "@/domain/types";
 
 const props = defineProps<{ match: Match | null }>();
 const open = defineModel<boolean>({ required: true });
@@ -83,6 +89,7 @@ interface Form {
   home: string | null;
   away: string | null;
   date: string;
+  competition: Competition | null;
   bestOf: 3 | 5;
   detailLevel: DetailLevel;
   scouted: Side | "both";
@@ -92,6 +99,8 @@ const initial = (): Form => ({
   home: props.match?.teams.home.id ?? null,
   away: props.match?.teams.away.id ?? null,
   date: props.match?.date ?? date.formatDate(Date.now(), "YYYY-MM-DD"),
+  // Bei alten Spielen leer lassen, statt still einen Wettbewerb zu setzen.
+  competition: props.match ? (props.match.competition ?? null) : "league",
   bestOf: props.match?.bestOf ?? 5,
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
@@ -103,6 +112,14 @@ const teamOptions = computed(() =>
 );
 
 const groups = computed(() => [
+  {
+    key: "competition" as const,
+    label: t("matches.competition"),
+    options: COMPETITIONS.map(value => ({
+      label: t(`competition.${value}`),
+      value
+    }))
+  },
   {
     key: "bestOf" as const,
     label: t("matches.bestOf"),

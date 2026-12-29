@@ -5,7 +5,7 @@ import {
   computeStats,
   directions,
   filterActions,
-  playerRows,
+  matchTable,
   rotationRows
 } from "@/domain/stats";
 import { parseYouTubeId, syncLiveEvents } from "@/domain/video";
@@ -40,7 +40,7 @@ describe("Statistik", () => {
       action("home", "attack", "#", { playerId: "h3" }),
       action("home", "attack", "#")
     ];
-    expect(playerRows(m, "home", null).map(r => r.player?.id)).toEqual([
+    expect(matchTable(m, "home", null).rows.map(r => r.player?.id)).toEqual([
       "h3",
       undefined
     ]);

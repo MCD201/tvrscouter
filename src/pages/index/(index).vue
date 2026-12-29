@@ -32,7 +32,9 @@
         <q-item-section>
           <q-item-label class="text-subtitle1">{{ title(match) }}</q-item-label>
           <q-item-label caption>
-            {{ formatDate(match.date) }} · {{ t(`level.${match.detailLevel}`) }}
+            {{ formatDate(match.date) }} ·
+            {{ t(`competition.${match.competition ?? "none"}`) }} ·
+            {{ t(`level.${match.detailLevel}`) }}
           </q-item-label>
         </q-item-section>
         <q-item-section side class="text-black">

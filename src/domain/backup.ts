@@ -1,3 +1,4 @@
+import { COMPETITIONS } from "./types";
 import type { Match, Team } from "./types";
 
 export const BACKUP_VERSION = 1;
@@ -49,6 +50,9 @@ function isMatch(v: unknown): v is Match {
     typeof v.id === "string" &&
     isVersion(v.updatedAt) &&
     typeof v.date === "string" &&
+    (v.competition === undefined ||
+      v.competition === null ||
+      COMPETITIONS.some(c => c === v.competition)) &&
     (v.bestOf === 3 || v.bestOf === 5) &&
     isObject(v.teams) &&
     isTeam(v.teams.home) &&

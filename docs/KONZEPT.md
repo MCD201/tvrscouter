@@ -95,6 +95,17 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
   Verknüpfen nicht mehr.
 - Rückgängig und Löschen lassen sich bis zur nächsten Eingabe wiederherstellen.
 
+## Auswertung über mehrere Spiele
+
+- Unter „Saison“ für jedes Team mit Spielen, auch für Gegner. Eine Saison läuft
+  vom 1. Juli bis 30. Juni.
+- Auswahl nach Zeitraum und Wettbewerb, einzelne Spiele lassen sich abwählen.
+- Spieler werden über ihre Kennung aus der Teamverwaltung zusammengeführt. Wer
+  dort gelöscht und neu angelegt wird, zählt als neue Person.
+- Quoten werden aus allen Aktionen berechnet, nicht als Mittel der Spiele.
+- Spiele der Stufe „Einfach“ zählen mit; bei gemischten Stufen erscheint ein
+  Hinweis.
+
 ## Weitergeben
 
 - CSV: Spielertabelle des gewählten Teams und Satzes, für deutsches Excel.
@@ -110,6 +121,5 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 
 ## Noch offen
 
-- Auswertung über mehrere Spiele hinweg.
 - Mehrere Videodateien pro Spiel.
 - Einwilligung der Spielerinnen und Spieler bei Weitergabe von Namen und Videos.

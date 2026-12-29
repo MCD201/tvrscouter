@@ -78,13 +78,7 @@
             t("analysis.empty")
           }}</p>
           <template v-else>
-            <PlayerTable
-              :match="match"
-              :state="state"
-              :side="side"
-              :set="set"
-              @select="showClips"
-            />
+            <PlayerTable :data="table" @select="showClips" />
             <p class="text-caption text-grey-8 q-mt-sm">
               {{ t("analysis.playerHint") }}
             </p>
@@ -180,7 +174,13 @@ import { useDataStore } from "@/stores/data";
 import { fileName, toCsv } from "@/domain/csv";
 import { computeMatch } from "@/domain/rally";
 import { hasZones, qualitiesFor, SKILLS } from "@/domain/skills";
-import { directions, filterActions, rotationRows } from "@/domain/stats";
+import {
+  computeStats,
+  directions,
+  filterActions,
+  matchTable,
+  rotationRows
+} from "@/domain/stats";
 import { SIDES } from "@/domain/types";
 import type { Quality, Side, Skill, VideoSource } from "@/domain/types";
 
@@ -213,13 +213,12 @@ const setOptions = computed(() => [
   }))
 ]);
 
-const { rows, csvRows } = useStatTable(() => ({
-  // Ohne Spiel zeigt die Seite nur einen Hinweis und fragt nichts ab.
-  match: match.value!,
-  state: state.value!,
-  side: side.value,
-  set: set.value
-}));
+const table = computed(() =>
+  match.value
+    ? matchTable(match.value, side.value, set.value)
+    : { rows: [], total: computeStats([]) }
+);
+const { rows, csvRows } = useStatTable(() => table.value);
 
 const rotation = computed(() =>
   state.value ? rotationRows(state.value, side.value, set.value) : []

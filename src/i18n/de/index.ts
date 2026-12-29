@@ -20,6 +20,7 @@ export default {
   nav: {
     matches: "Spiele",
     teams: "Teams",
+    season: "Saison",
     scout: "Scouten",
     analysis: "Auswertung"
   },
@@ -68,6 +69,13 @@ export default {
     MB: "Mittelblock",
     OP: "Diagonal",
     L: "Libero"
+  },
+  competition: {
+    league: "Liga",
+    cup: "Pokal",
+    tournament: "Turnier",
+    friendly: "Test",
+    none: "Ohne Wettbewerb"
   },
   level: { simple: "Einfach", medium: "Mittel", detailed: "Detailliert" },
   skill: {
@@ -154,6 +162,7 @@ export default {
     date: "Datum",
     home: "Heimteam",
     away: "Gastteam",
+    competition: "Wettbewerb",
     bestOf: "Modus",
     bestOf3: "2 Gewinnsätze",
     bestOf5: "3 Gewinnsätze",
@@ -239,6 +248,45 @@ export default {
     remove: "Video entfernen",
     failed: "Das Video konnte nicht geladen werden.",
     speed: "Tempo"
+  },
+  season: {
+    title: "Auswertung über mehrere Spiele",
+    team: "Team",
+    period: "Zeitraum",
+    current: "Laufende Saison",
+    previous: "Vorige Saison",
+    all: "Alle Spiele",
+    custom: "Eigener Zeitraum",
+    from: "Von",
+    to: "Bis",
+    competitions: "Wettbewerb",
+    noMatches: "Noch keine Spiele angelegt.",
+    noneInPeriod: "In dieser Auswahl gibt es keine Spiele.",
+    empty: "Für dieses Team wurden in diesen Spielen keine Aktionen erfasst.",
+    mixed:
+      "Enthält Spiele der Stufe „Einfach“. Dort gibt es nur drei Bewertungen, Quoten wie „Annahme positiv“ sind daher nur eingeschränkt vergleichbar.",
+    trend: "Verlauf",
+    metric: "Kennzahl",
+    wholeTeam: "Ganzes Team",
+    matches: "Spiele ({n} von {total} ausgewertet)",
+    against: "gegen {team}",
+    attempts: "{n} Versuche",
+    noTrend: "Für diese Kennzahl gibt es in diesen Spielen keine Werte.",
+    playerHint: "Klick auf eine Zeile zeigt den Verlauf des Spielers.",
+    include: "Spiel gegen {team} einbeziehen",
+    open: "Auswertung des Spiels öffnen",
+    file: "Saison"
+  },
+  metric: {
+    efficiency: "Angriffseffizienz",
+    killRate: "Angriffsquote",
+    positive: "Annahme positiv",
+    perfect: "Annahme perfekt",
+    serveErrors: "Aufschlagfehlerquote",
+    aces: "Asse",
+    blocks: "Blockpunkte",
+    points: "Punkte",
+    errors: "Fehler"
   },
   analysis: {
     players: "Spieler",
