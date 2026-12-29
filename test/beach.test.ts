@@ -146,7 +146,12 @@ describe("Beachvolleyball", () => {
     const parse = (m: Match) =>
       parseBackup(
         JSON.stringify(
-          createBackup({ teams: [], matches: [m], competitions: [] })
+          createBackup({
+            teams: [],
+            matches: [m],
+            competitions: [],
+            persons: []
+          })
         )
       );
     expect(parse(beach())).not.toBeNull();

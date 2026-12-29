@@ -39,6 +39,20 @@ export interface Team {
   players: Player[];
 }
 
+/**
+ * Beach: jemand, der mit verschiedenen Partnern spielt. Die Kennung ist die des
+ * Spielers in Teams und Spielen; weitere stehen in `aliases`.
+ */
+export interface Person {
+  id: string;
+  /** Wie bei Team. */
+  updatedAt?: number;
+  name: string;
+  aliases?: string[];
+  /** Gleichnamige, die ausdrücklich jemand anderes sind. */
+  distinct?: string[];
+}
+
 export interface Competition {
   id: string;
   /** Wie bei Team. */

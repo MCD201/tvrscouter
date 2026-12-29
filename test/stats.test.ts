@@ -121,7 +121,8 @@ describe("Sicherung", () => {
     const backup = createBackup({
       teams: [m.teams.home],
       matches: [m],
-      competitions: [{ id: "x", name: "Kreispokal", discipline: "indoor" }]
+      competitions: [{ id: "x", name: "Kreispokal", discipline: "indoor" }],
+      persons: []
     });
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
     expect(parseBackup("{}")).toBeNull();

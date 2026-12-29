@@ -22,6 +22,9 @@
               :label="t(`matches.${side}`)"
             />
           </div>
+          <div v-if="shared" class="text-negative">
+            {{ t("matches.shared") }}
+          </div>
           <q-input
             v-model="form.date"
             outlined
@@ -197,12 +200,29 @@ const groups = computed(() => [
   }
 ]);
 
+/** Beach: Niemand kann gegen sich selbst spielen. */
+const shared = computed(() => {
+  const { home, away } = form.value;
+  if (props.match || !home || !away || form.value.discipline !== "beach") {
+    return false;
+  }
+  const idsOf = (teamId: string) =>
+    data.teams.find(x => x.id === teamId)?.players.map(p => p.id) ?? [];
+  const [first, second] = [idsOf(home), idsOf(away)];
+  return data.people.some(
+    person =>
+      person.ids.some(id => first.includes(id)) &&
+      person.ids.some(id => second.includes(id))
+  );
+});
+
 const valid = computed(
   () =>
     !!form.value.date &&
     !!form.value.home &&
     !!form.value.away &&
-    form.value.home !== form.value.away
+    form.value.home !== form.value.away &&
+    !shared.value
 );
 
 function reset() {

@@ -59,16 +59,18 @@ export const useBackupStore = defineStore("backup", () => {
 
   /** Liest aus der Datenbank: Der Speicher eines zweiten Tabs kann alt sein. */
   async function write(target: PermissionHandle, snapshot: boolean) {
-    const [teams, matches, competitions] = await db.transaction(
+    const [teams, matches, competitions, persons] = await db.transaction(
       "r",
       db.teams,
       db.matches,
       db.competitions,
+      db.persons,
       () =>
         Promise.all([
           db.teams.toArray(),
           db.matches.toArray(),
-          db.competitions.toArray()
+          db.competitions.toArray(),
+          db.persons.toArray()
         ])
     );
     if (!teams.length && !matches.length) return;
@@ -78,7 +80,7 @@ export const useBackupStore = defineStore("backup", () => {
     // Ersetzt die Datei erst beim Schließen, ein Abbruch lässt die alte stehen.
     const stream = await file.createWritable();
     await stream.write(
-      JSON.stringify(createBackup({ teams, matches, competitions }))
+      JSON.stringify(createBackup({ teams, matches, competitions, persons }))
     );
     await stream.close();
     await setLastAt();

@@ -1,6 +1,6 @@
 import { splitCompetitions } from "./competitions";
 import { RULES } from "./rules";
-import type { Competition, Discipline, Match, Team } from "./types";
+import type { Competition, Discipline, Match, Person, Team } from "./types";
 
 export const BACKUP_VERSION = 1;
 
@@ -12,14 +12,20 @@ export interface Backup {
   matches: Match[];
   /** Leer bei Sicherungen älterer Versionen. */
   competitions: Competition[];
+  /** Leer bei Sicherungen älterer Versionen. */
+  persons: Person[];
 }
 
-export type BackupContent = Pick<Backup, "teams" | "matches" | "competitions">;
+export type BackupContent = Pick<
+  Backup,
+  "teams" | "matches" | "competitions" | "persons"
+>;
 
 export function createBackup({
   teams,
   matches,
-  competitions
+  competitions,
+  persons
 }: BackupContent): Backup {
   return {
     app: "tvrscouter",
@@ -27,7 +33,8 @@ export function createBackup({
     exportedAt: new Date().toISOString(),
     teams,
     matches,
-    competitions
+    competitions,
+    persons
   };
 }
 
@@ -61,6 +68,21 @@ function isCompetition(v: unknown): v is Competition {
     isVersion(v.updatedAt) &&
     isDiscipline(v.discipline) &&
     typeof v.name === "string"
+  );
+}
+
+const isIdList = (v: unknown) =>
+  v === undefined ||
+  (Array.isArray(v) && v.every(id => typeof id === "string"));
+
+function isPerson(v: unknown): v is Person {
+  return (
+    isObject(v) &&
+    typeof v.id === "string" &&
+    isVersion(v.updatedAt) &&
+    typeof v.name === "string" &&
+    isIdList(v.aliases) &&
+    isIdList(v.distinct)
   );
 }
 
@@ -106,7 +128,10 @@ export function parseBackup(text: string): Backup | null {
   } catch {
     return null;
   }
-  if (isObject(data)) data.competitions ??= [];
+  if (isObject(data)) {
+    data.competitions ??= [];
+    data.persons ??= [];
+  }
   if (
     !isObject(data) ||
     data.app !== "tvrscouter" ||
@@ -116,7 +141,9 @@ export function parseBackup(text: string): Backup | null {
     !Array.isArray(data.matches) ||
     !data.matches.every(isMatch) ||
     !Array.isArray(data.competitions) ||
-    !data.competitions.every(isCompetition)
+    !data.competitions.every(isCompetition) ||
+    !Array.isArray(data.persons) ||
+    !data.persons.every(isPerson)
   ) {
     return null;
   }

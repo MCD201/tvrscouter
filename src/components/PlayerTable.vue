@@ -2,7 +2,7 @@
   <q-markup-table flat bordered dense class="stats">
     <thead>
       <tr>
-        <th rowspan="2" class="text-left">{{ t("scout.player") }}</th>
+        <th rowspan="2" class="text-left">{{ heading }}</th>
         <th v-if="withMatches" rowspan="2">{{ t("nav.matches") }}</th>
         <th
           v-for="column in columns.filter(c => !c.skill)"
@@ -66,7 +66,9 @@ import type { PlayerTableData } from "@/domain/stats";
 const props = defineProps<{ data: PlayerTableData }>();
 defineEmits<{ select: [playerId: string] }>();
 const { t } = useLabels();
-const { withMatches, columns, groups, rows } = useStatTable(() => props.data);
+const { heading, withMatches, columns, groups, rows } = useStatTable(
+  () => props.data
+);
 </script>
 
 <style scoped lang="scss">

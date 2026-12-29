@@ -50,11 +50,11 @@ export default {
     import: "Sicherung importieren",
     plan: {
       added:
-        "Neu: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe.",
+        "Neu: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler.",
       newer:
-        "In der Sicherung neuer: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe.",
+        "In der Sicherung neuer: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler.",
       conflicts:
-        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe."
+        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler."
     },
     keep: "Diese hier behalten",
     replace: "Durch die Sicherung ersetzen",
@@ -175,6 +175,31 @@ export default {
     deleteConfirm:
       "Team „{name}“ löschen? Bereits angelegte Spiele bleiben erhalten."
   },
+  people: {
+    title: "Spieler",
+    hint: "Jede Person nur einmal. Die Saison wertet sie über alle Partner aus.",
+    add: "Spieler anlegen",
+    edit: "Spieler bearbeiten",
+    name: "Name",
+    unnamed: "Ohne Name",
+    with: "mit {partners}",
+    noTeam: "Noch in keinem Team",
+    choose: "Spieler",
+    create: "Neuer Spieler …",
+    known:
+      "Diesen Namen gibt es schon ({partners}). Dieselbe Person bitte aus der Liste wählen.",
+    fixed:
+      "Eine neue Paarung ist ein neues Team. Namen änderst du unter „Spieler“.",
+    twice: "Bitte zwei verschiedene Spieler wählen.",
+    suggest: "{name} gibt es zweimal: {first} und {second}. Dieselbe Person?",
+    merge: "Zusammenführen",
+    distinct: "Verschiedene",
+    merged: "Zusammengeführt. Trennen geht jederzeit beim Bearbeiten.",
+    mergeWith: "Mit derselben Person zusammenführen",
+    linked: "Zusammengeführt mit",
+    separate: "Trennen",
+    deleteConfirm: "Spieler „{name}“ löschen?"
+  },
   matches: {
     title: "Spiele",
     add: "Spiel anlegen",
@@ -183,6 +208,7 @@ export default {
     empty_beach: "Noch keine Beach-Spiele angelegt.",
     needTeams_indoor: "Lege zuerst zwei Hallenteams an.",
     needTeams_beach: "Lege zuerst zwei Beach-Teams an.",
+    shared: "Ein Spieler steht in beiden Teams.",
     date: "Datum",
     home: "Heimteam",
     away: "Gastteam",
@@ -283,6 +309,16 @@ export default {
   },
   season: {
     title: "Auswertung über mehrere Spiele",
+    byPerson: "Spieler",
+    byTeam: "Team",
+    partner: "Partner",
+    allPartners: "Alle Partner",
+    perPartner: "Je Partner",
+    withPartner: "mit {name}",
+    partnerHint:
+      "Klick auf eine Zeile zeigt nur die Spiele mit diesem Partner.",
+    personSideOut:
+      "Side-out nach eigener Annahme, Breakpunkt nach eigenem Aufschlag",
     team: "Team",
     period: "Zeitraum",
     current: "Laufende Saison",
