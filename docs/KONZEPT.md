@@ -28,7 +28,8 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Punkt für das eigene Team: `#` bei Aufschlag, Angriff und Block.
 - Punkt für den Gegner: `=` bei jeder Aktion und `/` (geblockt) beim Angriff.
 - Zwei Seiten derselben Ballberührung (Ass und Annahmefehler, geblockter Angriff
-  und Blockpunkt, Angriffspunkt und Abwehrfehler) zählen nur einen Punkt.
+  und Blockpunkt, Angriffspunkt und Abwehrfehler) zählen nur einen Punkt,
+  egal in welcher Reihenfolge sie erfasst werden.
 - Wer den Aufschlag zurückgewinnt, rotiert. „Läufer n“ ist die Position des
   Zuspielers. Beim Doppelwechsel gilt der eingewechselte Zuspieler (Position
   „Zuspiel“ im Kader).
@@ -66,6 +67,39 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Ohne automatische Sicherung erinnert die App nach sieben Tagen.
 - Videos sind nicht enthalten, nur Teams, Spiele und Aktionen.
 
+- Beim Import werden Einträge verglichen: Neues und Neueres wird übernommen. Was
+  hier neuer ist oder kein Änderungsdatum hat, bleibt, außer man wählt
+  „ersetzen“. Bevor etwas überschrieben wird, sichert die App den bisherigen
+  Stand, ohne Ordner als Download.
+
+## Mehrere Tabs
+
+- Gespeicherte Änderungen erscheinen sofort in allen offenen Tabs.
+- Beruht eine Eingabe trotzdem auf einem veralteten Stand, wird sie nicht
+  gespeichert. Die App zeigt einen Hinweis und den aktuellen Stand.
+
+## Aktionen nachtragen
+
+1. In der Aktionsliste beim Eintrag davor auf „Danach nachtragen“ klicken, oder
+   ganz unten auf „Am Satzanfang nachtragen“. Das geht auch in früheren Sätzen.
+2. Wie gewohnt eingeben. Spielstand, Rotation und Vorschläge gelten für diese
+   Stelle; mehrere Einträge hintereinander sind möglich.
+3. Mit „Fertig“ oder Esc zurück ans Ende des Spiels.
+
+Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
+
+## Korrigieren
+
+- Bearbeiten ändert Team, Spieler, Aktion, Bewertung, Angriffsart, Zonen und
+  Videozeit. Eine von Hand gesetzte Videozeit verschiebt sich beim späteren
+  Verknüpfen nicht mehr.
+- Rückgängig und Löschen lassen sich bis zur nächsten Eingabe wiederherstellen.
+
+## Weitergeben
+
+- CSV: Spielertabelle des gewählten Teams und Satzes, für deutsches Excel.
+- Drucken / PDF: Spielertabellen und Rotation aller erfassten Teams.
+
 ## Live erfassen und Video später verknüpfen
 
 1. Ohne Video scouten; jede Aktion erhält die Uhrzeit.
@@ -77,7 +111,5 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 ## Noch offen
 
 - Auswertung über mehrere Spiele hinweg.
-- Aktionen nachträglich in die Mitte einfügen (bisher: ändern und löschen).
 - Mehrere Videodateien pro Spiel.
-- Export der Statistik als PDF oder CSV.
 - Einwilligung der Spielerinnen und Spieler bei Weitergabe von Namen und Videos.

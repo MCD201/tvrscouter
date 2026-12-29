@@ -33,3 +33,9 @@ export function qualityColor(skill: Skill, quality: Quality): string {
   if (quality === "=" || quality === "/") return "negative";
   return "blue-grey-6";
 }
+
+export const percentLabel = (value: number | null) =>
+  value === null ? "–" : `${value} %`;
+
+/** Aus JJJJ-MM-TT wird TT.MM.JJJJ. */
+export const formatDate = (date: string) => date.split("-").reverse().join(".");

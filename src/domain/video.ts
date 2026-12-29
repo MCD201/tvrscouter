@@ -47,6 +47,16 @@ export function syncLiveEvents(
   });
 }
 
+/** Liest "75", "1:15" oder "1:02:03", auch mit Nachkommastellen. */
+export function parseTime(input: string): number | null {
+  const text = input.trim().replace(",", ".");
+  if (!/^(\d+:)?(\d+:)?\d+(\.\d+)?$/.test(text)) return null;
+  const parts = text.split(":").map(Number);
+  // Hinter einem Doppelpunkt sind höchstens 59 Minuten oder Sekunden möglich.
+  if (parts.slice(1).some(n => n >= 60)) return null;
+  return parts.reduce((sum, n) => sum * 60 + n, 0);
+}
+
 export function formatTime(seconds: number): string {
   const total = Math.floor(seconds);
   const h = Math.floor(total / 3600);

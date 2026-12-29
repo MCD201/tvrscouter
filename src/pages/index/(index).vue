@@ -88,6 +88,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQuasar } from "quasar";
 import MatchDialog from "@/components/MatchDialog.vue";
+import { formatDate } from "@/composables/useLabels";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
 import { computeMatch } from "@/domain/rally";
@@ -98,7 +99,11 @@ const $q = useQuasar();
 const data = useDataStore();
 const backup = useBackupStore();
 const open = ref(false);
-const selected = ref<Match | null>(null);
+const selectedId = ref<string | null>(null);
+// Über die Kennung, weil ein anderer Tab das Spiel ersetzen kann.
+const selected = computed(
+  () => data.matches.find(m => m.id === selectedId.value) ?? null
+);
 
 const rows = computed(() =>
   [...data.matches]
@@ -109,10 +114,8 @@ const rows = computed(() =>
 const title = (match: Match) =>
   `${match.teams.home.name} – ${match.teams.away.name}`;
 
-const formatDate = (date: string) => date.split("-").reverse().join(".");
-
 function edit(match: Match | null) {
-  selected.value = match;
+  selectedId.value = match?.id ?? null;
   open.value = true;
 }
 

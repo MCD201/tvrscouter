@@ -23,10 +23,13 @@ export function createBackup(teams: Team[], matches: Match[]): Backup {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 
+const isVersion = (v: unknown) => v === undefined || typeof v === "number";
+
 function isTeam(v: unknown): v is Team {
   return (
     isObject(v) &&
     typeof v.id === "string" &&
+    isVersion(v.updatedAt) &&
     typeof v.name === "string" &&
     Array.isArray(v.players) &&
     v.players.every(
@@ -44,6 +47,7 @@ function isMatch(v: unknown): v is Match {
   return (
     isObject(v) &&
     typeof v.id === "string" &&
+    isVersion(v.updatedAt) &&
     typeof v.date === "string" &&
     (v.bestOf === 3 || v.bestOf === 5) &&
     isObject(v.teams) &&

@@ -58,6 +58,7 @@ import { useBackupActions } from "@/composables/useBackupActions";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
 import { parseBackup } from "@/domain/backup";
+import { planImport, type ImportPlan } from "@/domain/importPlan";
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -95,18 +96,60 @@ async function importBackup() {
     $q.notify({ type: "negative", message: t("backup.invalid") });
     return;
   }
-  $q.dialog({
-    title: t("backup.import"),
-    message: t("backup.confirm", {
-      teams: content.teams.length,
-      matches: content.matches.length
-    }),
-    cancel: true
-  }).onOk(async () => {
-    await backup.snapshot();
-    if (await data.importBackup(content)) {
+  const teams = planImport(data.teams, content.teams);
+  const matches = planImport(data.matches, content.matches);
+  const count = (key: "added" | "newer" | "conflicts") => ({
+    teams: teams[key].length,
+    matches: matches[key].length
+  });
+  const total = (key: "added" | "newer" | "conflicts") =>
+    teams[key].length + matches[key].length;
+  if (!total("added") && !total("newer") && !total("conflicts")) {
+    $q.notify({ type: "positive", message: t("backup.upToDate") });
+    return;
+  }
+
+  const apply = async (replace: boolean) => {
+    const pick = <T>(plan: ImportPlan<T>) => [
+      ...plan.added,
+      ...plan.newer,
+      ...(replace ? plan.conflicts : [])
+    ];
+    const overwrites =
+      total("newer") > 0 || (replace && total("conflicts") > 0);
+    // Ohne Ordner landet der bisherige Stand als Datei bei den Downloads.
+    const safe =
+      (await backup.snapshot()) ||
+      !overwrites ||
+      (await backup.exportManually());
+    if (!safe) {
+      $q.notify({ type: "negative", message: t("backup.snapshotFailed") });
+      return;
+    }
+    if (await data.importEntries(pick(teams), pick(matches))) {
       $q.notify({ type: "positive", message: t("backup.done") });
     }
-  });
+  };
+
+  const lines = (["added", "newer", "conflicts"] as const)
+    .filter(key => total(key) > 0)
+    .map(key => t(`backup.plan.${key}`, count(key)));
+  $q.dialog({
+    title: t("backup.import"),
+    message: lines.join(" "),
+    cancel: true,
+    ...(total("conflicts")
+      ? {
+          options: {
+            type: "radio" as const,
+            model: "keep",
+            items: [
+              { label: t("backup.keep"), value: "keep" },
+              { label: t("backup.replace"), value: "replace" }
+            ]
+          }
+        }
+      : {})
+  }).onOk((choice?: string) => void apply(choice === "replace"));
 }
 </script>

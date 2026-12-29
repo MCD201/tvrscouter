@@ -50,6 +50,31 @@ describe("Spielstand", () => {
     expect(s.rallies).toHaveLength(3);
   });
 
+  it("zählt Gegenstücke auch in umgekehrter Reihenfolge nur einmal", () => {
+    const score = (...events: ReturnType<typeof action>[]) => {
+      const m = match();
+      m.events = events;
+      return computeMatch(m).sets[0]!.score;
+    };
+    const receiveError = () => action("away", "receive", "=");
+    const digError = () => action("away", "dig", "=");
+    const ace = () => action("home", "serve", "#");
+    const kill = () => action("home", "attack", "#");
+
+    expect(score(receiveError(), ace())).toEqual({ home: 1, away: 0 });
+    expect(score(digError(), kill())).toEqual({ home: 1, away: 0 });
+    expect(score(receiveError(), ace(), ace())).toEqual({ home: 2, away: 0 });
+    // Die Berührung steht schon da: Das Ass ist der nächste Ballwechsel.
+    expect(score(action("home", "serve", "+"), receiveError(), ace())).toEqual({
+      home: 2,
+      away: 0
+    });
+    expect(score(action("home", "attack", "+"), digError(), kill())).toEqual({
+      home: 2,
+      away: 0
+    });
+  });
+
   it("zählt zwei Asse in Folge doppelt", () => {
     const s = first(action("home", "serve", "#"), action("home", "serve", "#"));
     expect(s.score.home).toBe(2);

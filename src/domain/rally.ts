@@ -57,6 +57,17 @@ const COUNTERPARTS: Partial<Record<Skill, readonly Skill[]>> = {
   block: ["attack"]
 };
 
+/**
+ * Dieselben Paare in umgekehrter Reihenfolge erfasst, z. B. erst der
+ * Annahmefehler, dann das Ass. Das gilt nur, wenn der Gegner die Berührung
+ * nicht schon vorher eingetragen hat: Nach Aufschlag und Annahmefehler gehört
+ * ein Ass zum nächsten Ballwechsel.
+ */
+const REVERSED: Partial<Record<Skill, Skill>> = {
+  receive: "serve",
+  dig: "attack"
+};
+
 export function targetScore(set: number, bestOf: 3 | 5): number {
   return set === bestOf ? 15 : 25;
 }
@@ -98,7 +109,13 @@ function computeSet(
     winner: null,
     rallies: []
   };
-  let closing: { event: ActionEvent; winner: Side } | null = null;
+  let closing: {
+    event: ActionEvent;
+    winner: Side;
+    /** Letzte Aktion des Gegners in diesem Ballwechsel. */
+    opponentSkill: Skill | undefined;
+  } | null = null;
+  let lastSkill: Partial<Record<Side, Skill>> = {};
   let rallySetters = { ...state.setterPosition };
 
   const finishRally = (winner: Side) => {
@@ -118,6 +135,7 @@ function computeSet(
       }
     }
     state.rallyOpen = false;
+    lastSkill = {};
     state.winner = setWinner(state.score, target);
   };
 
@@ -148,7 +166,9 @@ function computeSet(
         !state.rallyOpen &&
         winner === closing.winner &&
         event.side !== closing.event.side &&
-        (COUNTERPARTS[closing.event.skill]?.includes(event.skill) ?? false);
+        (COUNTERPARTS[closing.event.skill]?.includes(event.skill) ||
+          (REVERSED[closing.event.skill] === event.skill &&
+            closing.opponentSkill !== event.skill));
 
       if (isCounterpart) {
         closing = null;
@@ -157,8 +177,11 @@ function computeSet(
         state.rallyOpen = true;
         closing = null;
         if (winner) {
+          const opponentSkill = lastSkill[opponent(event.side)];
           finishRally(winner);
-          closing = { event, winner };
+          closing = { event, winner, opponentSkill };
+        } else {
+          lastSkill[event.side] = event.skill;
         }
       }
       state.lastAction = event;

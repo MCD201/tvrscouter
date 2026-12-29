@@ -1,6 +1,6 @@
 <template>
   <q-layout view="hHh lpR fFf">
-    <q-header elevated>
+    <q-header elevated class="print-hide">
       <q-toolbar>
         <q-toolbar-title shrink>TVRScouter</q-toolbar-title>
         <q-tabs no-caps shrink inline-label>

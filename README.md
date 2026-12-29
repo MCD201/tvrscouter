@@ -4,41 +4,43 @@ Volleyball-Scouting am Laptop: Spiele per Video oder live erfassen und auswerten
 Alle Daten bleiben lokal im Browser. Entscheidungen, Bedienung und offene Punkte
 stehen in [docs/KONZEPT.md](docs/KONZEPT.md).
 
-## Install the dependencies
+## Installieren
 
 ```bash
-pnpm install
-# or: yarn/npm/bun install
+npm ci
+npm ci --prefix src-pwa
+npm ci --prefix src-electron --ignore-scripts
 ```
 
-### Start the app in development mode (HMR, error reporting, etc.)
+Die beiden Unterordner haben eigene Pakete. Ohne sie schlagen Typprüfung, Lint
+und Build fehl.
+
+### Entwickeln
 
 ```bash
-quasar dev
+npm run dev
 ```
 
-### Run the tests and type checks
+### Tests und Typprüfung
 
 ```bash
 npm test
 npm run typecheck
 ```
 
-### Format & Lint the files
+### Formatieren und Lint
 
 ```bash
-pnpm run lint
-# or: yarn/npm/bun run lint
+npm run lint
 ```
 
-...or just check formatting & linting:
+Nur prüfen, ohne Dateien zu ändern:
 
 ```bash
-pnpm run lint:check
-# or: yarn/npm/bun run lint:check
+npm run lint:check
 ```
 
-### Build the app for production (PWA)
+### Build (PWA)
 
 ```bash
 npm run build
@@ -51,9 +53,10 @@ ausgeliefert werden. Liegt die App in einem Unterordner, vorher die Variable
 ### Veröffentlichen
 
 Jeder Push auf `main` prüft, baut und veröffentlicht die App über
-`.github/workflows/deploy.yml` auf GitHub Pages. Einmalig nötig: im Repository
+`.github/workflows/deploy.yml` auf GitHub Pages. Pull Requests durchlaufen
+dieselben Prüfungen (`check.yml`), ohne zu veröffentlichen. Einmalig nötig: im Repository
 unter Settings → Pages als Source „GitHub Actions“ wählen.
 
-### Customize the configuration
+### Konfiguration
 
-See [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-file).
+Siehe [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-file).

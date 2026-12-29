@@ -3,11 +3,13 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { db } from "@/db";
-import type { Backup } from "@/domain/backup";
+import { ConflictError, syncedTable } from "@/db/syncedTable";
 import type { Match, Team } from "@/domain/types";
 
-/** Entfernt Vue-Proxys, die IndexedDB nicht speichern kann. */
-const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+interface Change {
+  table: "teams" | "matches" | "all";
+  id?: string;
+}
 
 export const useDataStore = defineStore("data", () => {
   const { t } = useI18n({ useScope: "global" });
@@ -15,70 +17,83 @@ export const useDataStore = defineStore("data", () => {
   const matches = ref<Match[]>([]);
   /** Steigt mit jeder gespeicherten Änderung, Auslöser der Sicherung. */
   const revision = ref(0);
-  let loading: Promise<void> | null = null;
+  const tables = {
+    teams: syncedTable(db.teams, teams),
+    matches: syncedTable(db.matches, matches)
+  };
+  let loading: Promise<unknown> | null = null;
 
-  function load(): Promise<void> {
-    loading ??= (async () => {
-      teams.value = await db.teams.toArray();
-      matches.value = await db.matches.toArray();
-    })();
-    return loading;
+  const reload = () =>
+    Promise.all([tables.teams.load(), tables.matches.load()]);
+
+  // Hält andere Tabs aktuell, damit Konflikte gar nicht erst entstehen.
+  const channel = new BroadcastChannel("tvrscouter");
+  channel.addEventListener("message", (message: MessageEvent<Change>) => {
+    const { table, id } = message.data;
+    const update =
+      table === "all" || !id ? reload() : tables[table].refresh(id);
+    update.catch(console.error);
+  });
+
+  async function load(): Promise<void> {
+    loading ??= reload();
+    await loading;
   }
 
-  async function persist(write: () => Promise<unknown>): Promise<boolean> {
+  async function persist(
+    change: Change,
+    write: () => Promise<unknown>
+  ): Promise<boolean> {
     try {
       await write();
       revision.value++;
+      channel.postMessage(change);
       return true;
     } catch (error) {
-      console.error(error);
-      Notify.create({ type: "negative", message: t("common.saveFailed") });
+      if (error instanceof ConflictError) {
+        Notify.create({
+          type: "warning",
+          message: t("common.conflict"),
+          timeout: 8000,
+          group: "conflict"
+        });
+      } else {
+        console.error(error);
+        Notify.create({ type: "negative", message: t("common.saveFailed") });
+      }
       return false;
     }
   }
 
-  function upsert<T extends { id: string }>(list: T[], item: T) {
-    const index = list.findIndex(x => x.id === item.id);
-    if (index < 0) list.push(item);
-    else if (list[index] !== item) list[index] = item;
-  }
+  const saveTeam = (team: Team) =>
+    persist({ table: "teams", id: team.id }, () => tables.teams.save(team));
 
-  function saveTeam(team: Team) {
-    upsert(teams.value, team);
-    return persist(() => db.teams.put(plain(team)));
-  }
+  const saveMatch = (match: Match) =>
+    persist({ table: "matches", id: match.id }, () =>
+      tables.matches.save(match)
+    );
 
-  function saveMatch(match: Match) {
-    upsert(matches.value, match);
-    return persist(() => db.matches.put(plain(match)));
-  }
+  const deleteTeam = (id: string) =>
+    persist({ table: "teams", id }, () => tables.teams.remove(id));
 
-  function deleteTeam(id: string) {
-    teams.value = teams.value.filter(x => x.id !== id);
-    return persist(() => db.teams.delete(id));
-  }
-
-  function deleteMatch(id: string) {
-    matches.value = matches.value.filter(x => x.id !== id);
-    return persist(async () => {
-      await db.matches.delete(id);
+  const deleteMatch = (id: string) =>
+    persist({ table: "matches", id }, async () => {
+      await tables.matches.remove(id);
       await db.videoHandles.delete(id);
     });
-  }
 
-  async function importBackup(backup: Backup): Promise<boolean> {
-    const ok = await persist(() =>
-      db.transaction("rw", db.teams, db.matches, async () => {
-        await db.teams.bulkPut(backup.teams);
-        await db.matches.bulkPut(backup.matches);
-      })
-    );
-    if (ok) {
-      loading = null;
-      await load();
-    }
-    return ok;
-  }
+  /** Schreibt genau diese Einträge, ohne nach neueren Ständen zu fragen. */
+  const importEntries = (newTeams: Team[], newMatches: Match[]) =>
+    persist({ table: "all" }, async () => {
+      // Ohne Zeitstempel (ältere Version) bliebe der Austausch unbemerkt.
+      const now = Date.now();
+      for (const entry of [...newTeams, ...newMatches]) entry.updatedAt ??= now;
+      await db.transaction("rw", db.teams, db.matches, async () => {
+        await db.teams.bulkPut(newTeams);
+        await db.matches.bulkPut(newMatches);
+      });
+      await reload();
+    });
 
   return {
     teams,
@@ -89,6 +104,6 @@ export const useDataStore = defineStore("data", () => {
     saveMatch,
     deleteTeam,
     deleteMatch,
-    importBackup
+    importEntries
   };
 });
