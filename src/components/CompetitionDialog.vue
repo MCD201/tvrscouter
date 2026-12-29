@@ -3,7 +3,7 @@
     <q-card style="width: 480px; max-width: 95vw">
       <q-form @submit="save">
         <q-card-section class="text-h6">
-          {{ t("competitions.title") }}
+          {{ t(`competitions.title_${discipline}`) }}
         </q-card-section>
         <q-card-section class="q-gutter-y-sm q-pt-none">
           <p v-if="!draft.length" class="text-grey-8">
@@ -68,6 +68,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { uid } from "quasar";
+import { discipline } from "@/composables/discipline";
 import { useDataStore } from "@/stores/data";
 import { validNames } from "@/domain/competitions";
 import type { Competition } from "@/domain/types";
@@ -82,7 +83,7 @@ let initialIds: string[] = [];
 const addedId = ref<string | null>(null);
 
 function reset() {
-  draft.value = data.sortedCompetitions.map(c => ({ ...c }));
+  draft.value = data.competitionsFor(discipline.value).map(c => ({ ...c }));
   initialIds = draft.value.map(c => c.id);
   addedId.value = null;
 }
@@ -92,14 +93,15 @@ const usage = (id: string) =>
 
 /** Spiele, die durch das Löschen ihren Wettbewerb verlieren. */
 const orphaned = computed(() =>
-  data.competitions
+  data
+    .competitionsFor(discipline.value)
     .filter(c => !draft.value.some(d => d.id === c.id))
     .reduce((sum, c) => sum + usage(c.id), 0)
 );
 
 function add() {
   const id = uid();
-  draft.value.push({ id, name: "" });
+  draft.value.push({ id, name: "", discipline: discipline.value });
   addedId.value = id;
 }
 

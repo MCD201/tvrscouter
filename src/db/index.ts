@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
-import { DEFAULT_COMPETITIONS } from "@/domain/competitions";
+import { DEFAULT_COMPETITIONS, splitCompetitions } from "@/domain/competitions";
+import { isBeach } from "@/domain/rules";
 import type { Competition, Match, Team } from "@/domain/types";
 
 interface VideoHandle {
@@ -34,6 +35,20 @@ class ScouterDb extends Dexie {
       .upgrade(tx =>
         tx.table("competitions").bulkAdd([...DEFAULT_COMPETITIONS])
       );
+    // Halle und Beach haben ab hier eigene Wettbewerbe.
+    this.version(4).upgrade(async tx => {
+      const competitions = tx.table<Competition, string>("competitions");
+      const matches = tx.table<Match, string>("matches");
+      const before = await competitions.toArray();
+      const split = splitCompetitions(before, await matches.toArray());
+      // Ohne Beach-Spiele wäre die Liste dort leer.
+      if (before.length && !split.competitions.some(isBeach)) {
+        split.competitions.push(...DEFAULT_COMPETITIONS.filter(isBeach));
+      }
+      await competitions.clear();
+      await competitions.bulkPut(split.competitions);
+      await matches.bulkPut(split.matches);
+    });
     // Eine neue Datenbank durchläuft keine Upgrades.
     this.on("populate", tx =>
       tx.table("competitions").bulkAdd([...DEFAULT_COMPETITIONS])

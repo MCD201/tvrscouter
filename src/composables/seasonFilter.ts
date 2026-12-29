@@ -1,8 +1,7 @@
 import { reactive } from "vue";
 import type { MetricKey } from "@/domain/season";
 
-/** Bleibt beim Wechsel in ein Spiel und zurück erhalten, bis zum Neuladen. */
-export const seasonFilter = reactive({
+const create = () => ({
   teamId: null as string | null,
   period: "current" as "current" | "previous" | "all" | "custom",
   from: "",
@@ -14,3 +13,6 @@ export const seasonFilter = reactive({
   playerId: null as string | null,
   metric: "efficiency" as MetricKey
 });
+
+/** Bleibt beim Wechsel des Bereichs und in ein Spiel bis zum Neuladen. */
+export const seasonFilters = reactive({ indoor: create(), beach: create() });

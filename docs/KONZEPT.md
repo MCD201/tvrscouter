@@ -45,7 +45,13 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 
 ## Beachvolleyball
 
-- Halle oder Beach wird beim Anlegen von Team und Spiel gewählt. Ein Beach-Team
+- Der Umschalter Halle/Beach in der Kopfzeile trennt Spiele, Teams, Saison und
+  Wettbewerbe. Neues entsteht im gewählten Bereich. Das Gerät merkt sich den
+  zuletzt benutzten; ein direkt geöffnetes Spiel wechselt in seinen Bereich.
+- Die gemeinsamen Wettbewerbe älterer Versionen werden beim Update und beim
+  Import dort übernommen, wo Spiele sie benutzen, unbenutzte in der Halle.
+- Eine Sicherung enthält immer beide Bereiche.
+- Ein Beach-Team
   besteht aus genau zwei Spielern; eine neue Paarung ist ein neues Team.
 - Gespielt wird ein einzelner Satz bis 21 oder zwei Gewinnsätze (21, 21, 15),
   jeweils mit zwei Punkten Abstand.
@@ -122,7 +128,7 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 
 - Unter „Saison“ für jedes Team mit Spielen, auch für Gegner. Eine Saison läuft
   vom 1. Juli bis 30. Juni (Beach: Kalenderjahr).
-- Wettbewerbe sind frei bearbeitbar (Spieleliste → „Wettbewerbe“ oder im
+- Wettbewerbe sind je Bereich frei bearbeitbar (Spieleliste → „Wettbewerbe“ oder im
   Spiel). Umbenennen wirkt auf alle Spiele. Nach dem Löschen gelten die Spiele
   als „Ohne Wettbewerb“.
 - Auswahl nach Zeitraum und Wettbewerb, einzelne Spiele lassen sich abwählen.

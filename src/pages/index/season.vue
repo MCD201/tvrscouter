@@ -3,7 +3,9 @@
     <h1 class="text-h5 q-mt-none q-mb-md print-hide">
       {{ t("season.title") }}
     </h1>
-    <p v-if="!team" class="text-grey-8">{{ t("season.noMatches") }}</p>
+    <p v-if="!team" class="text-grey-8">{{
+      t(`season.noMatches_${discipline}`)
+    }}</p>
     <template v-else>
       <div class="row q-gutter-sm items-center q-mb-md print-hide">
         <q-select
@@ -222,7 +224,8 @@ import AttackTable from "@/components/AttackTable.vue";
 import PlayerTable from "@/components/PlayerTable.vue";
 import SideOutTable from "@/components/SideOutTable.vue";
 import TrendChart from "@/components/TrendChart.vue";
-import { seasonFilter as filter } from "@/composables/seasonFilter";
+import { discipline } from "@/composables/discipline";
+import { seasonFilters } from "@/composables/seasonFilter";
 import { formatDate, percentLabel, useLabels } from "@/composables/useLabels";
 import { useCompetitionName } from "@/composables/useCompetitionName";
 import { useStatTable } from "@/composables/useStatTable";
@@ -249,33 +252,40 @@ const { t } = useLabels();
 const $q = useQuasar();
 const data = useDataStore();
 
-const teams = computed(() => playedTeams(data.matches, data.teams));
+const filter = computed(() => seasonFilters[discipline.value]);
+
+const teams = computed(() =>
+  playedTeams(data.matches, data.teams).filter(
+    x => x.discipline === discipline.value
+  )
+);
 const team = computed(
-  () => teams.value.find(x => x.id === filter.teamId) ?? teams.value[0] ?? null
+  () =>
+    teams.value.find(x => x.id === filter.value.teamId) ??
+    teams.value[0] ??
+    null
 );
 
 const teamOptions = computed(() =>
-  teams.value.map(({ id, name, discipline }) => ({
-    value: id,
-    label: discipline === "beach" ? `${name} (${t("discipline.beach")})` : name
-  }))
+  teams.value.map(({ id, name }) => ({ value: id, label: name }))
 );
 
 function selectTeam(id: string) {
-  filter.teamId = id;
-  filter.playerId = null;
+  filter.value.teamId = id;
+  filter.value.playerId = null;
 }
 
 const periodOptions = (["current", "previous", "all", "custom"] as const).map(
   value => ({ value, label: t(`season.${value}`) })
 );
 const period = computed<Period>(() => {
-  if (filter.period === "all") return { from: "", to: "" };
-  if (filter.period === "custom") return { from: filter.from, to: filter.to };
+  if (filter.value.period === "all") return { from: "", to: "" };
+  if (filter.value.period === "custom")
+    return { from: filter.value.from, to: filter.value.to };
   return seasonOf(
     new Date(),
-    filter.period === "previous" ? -1 : 0,
-    team.value?.discipline
+    filter.value.period === "previous" ? -1 : 0,
+    discipline.value
   );
 });
 const periodText = computed(() => {
@@ -286,12 +296,16 @@ const periodText = computed(() => {
 
 const competitionName = useCompetitionName();
 const competitionOptions = computed(() => [
-  ...data.sortedCompetitions.map(c => ({ value: c.id, label: c.name })),
+  ...data
+    .competitionsFor(discipline.value)
+    .map(c => ({ value: c.id, label: c.name })),
   { value: NO_COMPETITION, label: t("competitions.none") }
 ]);
 /** Gelöschte Wettbewerbe fallen aus der Auswahl. */
 const chosenCompetitions = computed(() =>
-  competitionOptions.value.filter(o => filter.competitions.includes(o.value))
+  competitionOptions.value.filter(o =>
+    filter.value.competitions.includes(o.value)
+  )
 );
 const competitionText = computed(
   () => chosenCompetitions.value.map(o => o.label).join(", ") || t("common.all")
@@ -309,7 +323,9 @@ const candidates = computed(() =>
     : []
 );
 const selected = computed(() =>
-  candidates.value.filter(({ match }) => !filter.excluded.includes(match.id))
+  candidates.value.filter(
+    ({ match }) => !filter.value.excluded.includes(match.id)
+  )
 );
 const matchCount = computed(() =>
   t("season.matches", {
@@ -319,9 +335,9 @@ const matchCount = computed(() =>
 );
 
 function toggle(id: string) {
-  filter.excluded = filter.excluded.includes(id)
-    ? filter.excluded.filter(x => x !== id)
-    : [...filter.excluded, id];
+  filter.value.excluded = filter.value.excluded.includes(id)
+    ? filter.value.excluded.filter(x => x !== id)
+    : [...filter.value.excluded, id];
 }
 
 const roster = computed(
@@ -335,8 +351,8 @@ const metricOptions = METRIC_KEYS.map(value => ({
   value,
   label: t(`metric.${value}`)
 }));
-const metricText = computed(() => t(`metric.${filter.metric}`));
-const percent = computed(() => "attempts" in METRICS[filter.metric]);
+const metricText = computed(() => t(`metric.${filter.value.metric}`));
+const percent = computed(() => "attempts" in METRICS[filter.value.metric]);
 
 const playerOptions = computed(() => [
   { value: null, label: t("season.wholeTeam") },
@@ -348,8 +364,8 @@ const playerOptions = computed(() => [
 ]);
 /** Ohne Aktionen in der Auswahl fällt der Spieler auf das Team zurück. */
 const playerId = computed(() =>
-  playerOptions.value.some(o => o.value === filter.playerId)
-    ? filter.playerId
+  playerOptions.value.some(o => o.value === filter.value.playerId)
+    ? filter.value.playerId
     : null
 );
 const playerText = computed(
@@ -362,7 +378,7 @@ const valueText = (value: number | null) =>
   percent.value ? percentLabel(value) : `${value ?? "–"}`;
 
 const points = computed(() =>
-  trend(selected.value, playerId.value, filter.metric)
+  trend(selected.value, playerId.value, filter.value.metric)
 );
 const hasTrend = computed(() => points.value.some(p => p.value !== null));
 const chartPoints = computed(() =>

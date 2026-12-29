@@ -3,6 +3,26 @@
     <q-header elevated class="print-hide">
       <q-toolbar>
         <q-toolbar-title shrink>TVRScouter</q-toolbar-title>
+        <q-btn-toggle
+          v-if="ready"
+          :model-value="discipline"
+          class="q-mr-md"
+          dense
+          no-caps
+          unelevated
+          padding="4px 14px"
+          color="blue-9"
+          text-color="white"
+          toggle-color="white"
+          toggle-text-color="primary"
+          :options="
+            DISCIPLINES.map(value => ({
+              value,
+              label: t(`discipline.${value}`)
+            }))
+          "
+          @update:model-value="selectDiscipline"
+        />
         <q-tabs no-caps shrink inline-label>
           <q-route-tab
             to="/"
@@ -30,20 +50,54 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
 import { useQuasar } from "quasar";
 import BackupBanner from "@/components/BackupBanner.vue";
 import BackupMenu from "@/components/BackupMenu.vue";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
 import { onUpdateAvailable } from "@/composables/appUpdate";
+import {
+  discipline,
+  initDiscipline,
+  setDiscipline
+} from "@/composables/discipline";
+import { disciplineOf, RULES } from "@/domain/rules";
+import type { Discipline } from "@/domain/types";
 
 const { t } = useI18n();
 const $q = useQuasar();
 const data = useDataStore();
 const backup = useBackupStore();
 const ready = ref(false);
+const route = useRoute();
+const router = useRouter();
+
+const DISCIPLINES = Object.keys(RULES) as Discipline[];
+
+/** Spiel der offenen Seite, null auf den Übersichten. */
+const openMatch = computed(() => {
+  const id = "id" in route.params ? route.params.id : null;
+  return data.matches.find(m => m.id === id) ?? null;
+});
+
+// Ein direkt geöffnetes Spiel bestimmt den Bereich.
+watch(
+  () => (ready.value ? openMatch.value?.id : undefined),
+  () => {
+    if (ready.value && openMatch.value) {
+      setDiscipline(disciplineOf(openMatch.value));
+    }
+  }
+);
+
+async function selectDiscipline(value: Discipline) {
+  // Das offene Spiel gehört zum anderen Bereich.
+  if (route.path.startsWith("/matches/")) await router.push("/");
+  setDiscipline(value);
+}
 
 onUpdateAvailable(apply => {
   $q.notify({
@@ -64,6 +118,7 @@ onUpdateAvailable(apply => {
 
 onMounted(async () => {
   await data.load();
+  initDiscipline(data.matches);
   ready.value = true;
   await backup.init();
   // Ohne Zusage darf der Browser lokale Daten bei Platzmangel löschen.

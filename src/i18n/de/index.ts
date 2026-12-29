@@ -77,7 +77,8 @@ export default {
   },
   competitions: {
     manage: "Wettbewerbe",
-    title: "Wettbewerbe bearbeiten",
+    title_indoor: "Hallen-Wettbewerbe bearbeiten",
+    title_beach: "Beach-Wettbewerbe bearbeiten",
     name: "Name",
     add: "Wettbewerb hinzufügen",
     usage: "{n} Spiele",
@@ -158,7 +159,10 @@ export default {
   teams: {
     title: "Teams",
     add: "Team anlegen",
-    empty: "Noch keine Teams. Lege zuerst die beteiligten Mannschaften an.",
+    empty_indoor:
+      "Noch keine Hallenteams. Lege zuerst die beteiligten Mannschaften an.",
+    empty_beach:
+      "Noch keine Beach-Teams. Lege zuerst die beteiligten Paare an.",
     name: "Teamname",
     players: "Kader",
     playerCount: "{n} Spieler",
@@ -175,10 +179,10 @@ export default {
     title: "Spiele",
     add: "Spiel anlegen",
     editTitle: "Spiel bearbeiten",
-    empty: "Noch keine Spiele angelegt.",
+    empty_indoor: "Noch keine Hallenspiele angelegt.",
+    empty_beach: "Noch keine Beach-Spiele angelegt.",
     needTeams_indoor: "Lege zuerst zwei Hallenteams an.",
     needTeams_beach: "Lege zuerst zwei Beach-Teams an.",
-    needTeams: "Für ein Spiel werden zwei Teams benötigt.",
     date: "Datum",
     home: "Heimteam",
     away: "Gastteam",
@@ -288,7 +292,8 @@ export default {
     from: "Von",
     to: "Bis",
     competitions: "Wettbewerb",
-    noMatches: "Noch keine Spiele angelegt.",
+    noMatches_indoor: "Noch keine Hallenspiele angelegt.",
+    noMatches_beach: "Noch keine Beach-Spiele angelegt.",
     noneInPeriod: "In dieser Auswahl gibt es keine Spiele.",
     empty: "Für dieses Team wurden in diesen Spielen keine Aktionen erfasst.",
     mixed:

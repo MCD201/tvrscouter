@@ -12,12 +12,12 @@
       />
     </div>
 
-    <p v-if="data.teams.length === 0" class="text-grey-8">
-      {{ t("teams.empty") }}
+    <p v-if="teams.length === 0" class="text-grey-8">
+      {{ t(`teams.empty_${discipline}`) }}
     </p>
     <q-list v-else bordered separator>
       <q-item
-        v-for="team in data.teams"
+        v-for="team in teams"
         :key="team.id"
         clickable
         @click="edit(team)"
@@ -26,10 +26,7 @@
           <q-item-label>{{ team.name }}</q-item-label>
           <q-item-label caption>
             <template v-if="isBeach(team)">
-              {{ t("discipline.beach") }}
-              <template v-if="pairName(team) !== team.name">
-                · {{ pairName(team) }}
-              </template>
+              {{ pairName(team) === team.name ? "" : pairName(team) }}
             </template>
             <template v-else>
               {{ t("teams.playerCount", { n: team.players.length }) }}
@@ -52,23 +49,6 @@
       <q-card v-if="draft" style="width: 720px; max-width: 95vw">
         <q-form @submit="save">
           <q-card-section class="q-gutter-y-sm">
-            <q-btn-toggle
-              v-if="isNew"
-              :model-value="disciplineOf(draft)"
-              no-caps
-              spread
-              unelevated
-              color="grey-3"
-              text-color="black"
-              toggle-color="primary"
-              :options="
-                DISCIPLINES.map(value => ({
-                  value,
-                  label: t(`discipline.${value}`)
-                }))
-              "
-              @update:model-value="selectDiscipline"
-            />
             <q-input
               v-model="draft.name"
               outlined
@@ -155,9 +135,10 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { uid, useQuasar } from "quasar";
+import { discipline } from "@/composables/discipline";
 import { useDataStore } from "@/stores/data";
 import { disciplineOf, isBeach, RULES } from "@/domain/rules";
-import type { Discipline, Team } from "@/domain/types";
+import type { Player, Team } from "@/domain/types";
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -165,8 +146,9 @@ const data = useDataStore();
 const open = ref(false);
 const draft = ref<Team | null>(null);
 
-const DISCIPLINES = Object.keys(RULES) as Discipline[];
-const isNew = computed(() => !data.teams.some(x => x.id === draft.value?.id));
+const teams = computed(() =>
+  data.teams.filter(x => disciplineOf(x) === discipline.value)
+);
 
 const positions = computed(() =>
   RULES[disciplineOf(draft.value ?? {})].positions.map(value => ({
@@ -184,15 +166,6 @@ const autoName = computed(() => {
   return names.every(Boolean) ? names.join(" / ") : "";
 });
 
-function selectDiscipline(discipline: Discipline) {
-  if (!draft.value) return;
-  draft.value.discipline = discipline;
-  draft.value.players =
-    discipline === "beach"
-      ? [1, 2].map(number => ({ id: uid(), number, name: "", position: null }))
-      : [];
-}
-
 const numbersValid = computed(() => {
   const numbers = draft.value?.players.map(p => p.number) ?? [];
   return (
@@ -201,10 +174,22 @@ const numbersValid = computed(() => {
   );
 });
 
+const newPlayer = (number: number): Player => ({
+  id: uid(),
+  number,
+  name: "",
+  position: null
+});
+
 function edit(team?: Team) {
   draft.value = team
     ? { ...team, players: team.players.map(p => ({ ...p })) }
-    : { id: uid(), name: "", players: [] };
+    : {
+        id: uid(),
+        name: "",
+        discipline: discipline.value,
+        players: discipline.value === "beach" ? [1, 2].map(newPlayer) : []
+      };
   open.value = true;
 }
 
@@ -213,7 +198,7 @@ function addPlayer() {
   if (!players) return;
   let number = 1;
   while (players.some(p => p.number === number)) number++;
-  players.push({ id: uid(), number, name: "", position: null });
+  players.push(newPlayer(number));
 }
 
 async function save() {

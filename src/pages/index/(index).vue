@@ -16,14 +16,14 @@
         color="primary"
         no-caps
         icon="add"
-        :disable="data.teams.length < 2"
+        :disable="teamCount < 2"
         :label="t('matches.add')"
         @click="edit(null)"
       />
     </div>
 
-    <q-banner v-if="data.teams.length < 2" class="bg-blue-1 q-mb-md" rounded>
-      {{ t("matches.needTeams") }}
+    <q-banner v-if="teamCount < 2" class="bg-blue-1 q-mb-md" rounded>
+      {{ t(`matches.needTeams_${discipline}`) }}
       <template #action>
         <q-btn
           flat
@@ -35,16 +35,15 @@
       </template>
     </q-banner>
 
-    <p v-if="rows.length === 0" class="text-grey-8">{{ t("matches.empty") }}</p>
+    <p v-if="rows.length === 0" class="text-grey-8">{{
+      t(`matches.empty_${discipline}`)
+    }}</p>
     <q-list v-else bordered separator>
       <q-item v-for="{ match, state } in rows" :key="match.id">
         <q-item-section>
           <q-item-label class="text-subtitle1">{{ title(match) }}</q-item-label>
           <q-item-label caption>
             {{ formatDate(match.date) }}
-            <template v-if="isBeach(match)">
-              · {{ t("discipline.beach") }}
-            </template>
             · {{ competitionName(match) }} ·
             {{ t(`level.${match.detailLevel}`) }}
           </q-item-label>
@@ -105,10 +104,11 @@ import { useQuasar } from "quasar";
 import CompetitionDialog from "@/components/CompetitionDialog.vue";
 import MatchDialog from "@/components/MatchDialog.vue";
 import { useCompetitionName } from "@/composables/useCompetitionName";
+import { discipline } from "@/composables/discipline";
 import { formatDate } from "@/composables/useLabels";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
-import { isBeach } from "@/domain/rules";
+import { disciplineOf } from "@/domain/rules";
 import { computeMatch } from "@/domain/rally";
 import type { Match } from "@/domain/types";
 
@@ -125,8 +125,13 @@ const selected = computed(
   () => data.matches.find(m => m.id === selectedId.value) ?? null
 );
 
+const teamCount = computed(
+  () => data.teams.filter(x => disciplineOf(x) === discipline.value).length
+);
+
 const rows = computed(() =>
-  [...data.matches]
+  data.matches
+    .filter(m => disciplineOf(m) === discipline.value)
     .sort((a, b) => b.date.localeCompare(a.date))
     .map(match => ({ match, state: computeMatch(match) }))
 );

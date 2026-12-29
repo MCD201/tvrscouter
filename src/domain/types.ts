@@ -43,6 +43,8 @@ export interface Competition {
   id: string;
   /** Wie bei Team. */
   updatedAt?: number;
+  /** Fehlt bei älteren Versionen, die nur eine gemeinsame Liste kannten. */
+  discipline?: Discipline;
   name: string;
 }
 
