@@ -9,10 +9,9 @@ stehen in [docs/KONZEPT.md](docs/KONZEPT.md).
 ```bash
 npm ci
 npm ci --prefix src-pwa
-npm ci --prefix src-electron --ignore-scripts
 ```
 
-Die beiden Unterordner haben eigene Pakete. Ohne sie schlagen Typprüfung, Lint
+Der Unterordner `src-pwa` hat eigene Pakete. Ohne sie schlagen Typprüfung, Lint
 und Build fehl.
 
 ### Entwickeln
