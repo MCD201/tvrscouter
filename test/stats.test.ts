@@ -118,7 +118,11 @@ describe("Sicherung", () => {
   it("übersteht Export und Import, weist Fremdes ab", () => {
     const m = match();
     m.events = [point("home")];
-    const backup = createBackup([m.teams.home], [m]);
+    const backup = createBackup({
+      teams: [m.teams.home],
+      matches: [m],
+      competitions: [{ id: "x", name: "Kreispokal" }]
+    });
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
     expect(parseBackup("{}")).toBeNull();
     expect(parseBackup("kein json")).toBeNull();

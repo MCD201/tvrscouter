@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import type { CompetitionFilter, MetricKey } from "@/domain/season";
+import type { MetricKey } from "@/domain/season";
 
 /** Bleibt beim Wechsel in ein Spiel und zurück erhalten, bis zum Neuladen. */
 export const seasonFilter = reactive({
@@ -7,7 +7,8 @@ export const seasonFilter = reactive({
   period: "current" as "current" | "previous" | "all" | "custom",
   from: "",
   to: "",
-  competitions: [] as CompetitionFilter[],
+  /** Kennungen, auch NO_COMPETITION; leer für alle. */
+  competitions: [] as string[],
   /** Einzeln abgewählte Spiele. */
   excluded: [] as string[],
   playerId: null as string | null,

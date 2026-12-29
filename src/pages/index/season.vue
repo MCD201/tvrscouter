@@ -46,7 +46,7 @@
           />
         </template>
         <q-select
-          v-model="filter.competitions"
+          :model-value="chosenCompetitions.map(o => o.value)"
           class="filter"
           dense
           outlined
@@ -57,6 +57,7 @@
           :options="competitionOptions"
           :display-value="competitionText"
           :label="t('season.competitions')"
+          @update:model-value="filter.competitions = $event"
         />
         <q-space />
         <q-btn
@@ -212,8 +213,10 @@ import RotationTable from "@/components/RotationTable.vue";
 import TrendChart from "@/components/TrendChart.vue";
 import { seasonFilter as filter } from "@/composables/seasonFilter";
 import { formatDate, percentLabel, useLabels } from "@/composables/useLabels";
+import { useCompetitionName } from "@/composables/useCompetitionName";
 import { useStatTable } from "@/composables/useStatTable";
 import { useDataStore } from "@/stores/data";
+import { NO_COMPETITION } from "@/domain/competitions";
 import { fileName, toCsv } from "@/domain/csv";
 import { computeMatch } from "@/domain/rally";
 import {
@@ -228,10 +231,9 @@ import {
   setsFor,
   teamMatches,
   trend,
-  type CompetitionFilter,
   type Period
 } from "@/domain/season";
-import { COMPETITIONS, opponent } from "@/domain/types";
+import { opponent } from "@/domain/types";
 
 const { t } = useLabels();
 const $q = useQuasar();
@@ -261,16 +263,17 @@ const periodText = computed(() => {
   return `${from ? formatDate(from) : "…"} – ${to ? formatDate(to) : "…"}`;
 });
 
-const competitionLabel = (value: CompetitionFilter) =>
-  t(`competition.${value}`);
-const competitionOptions = [...COMPETITIONS, "none" as const].map(value => ({
-  value,
-  label: competitionLabel(value)
-}));
-const competitionText = computed(() =>
-  filter.competitions.length
-    ? filter.competitions.map(competitionLabel).join(", ")
-    : t("common.all")
+const competitionName = useCompetitionName();
+const competitionOptions = computed(() => [
+  ...data.sortedCompetitions.map(c => ({ value: c.id, label: c.name })),
+  { value: NO_COMPETITION, label: t("competitions.none") }
+]);
+/** Gelöschte Wettbewerbe fallen aus der Auswahl. */
+const chosenCompetitions = computed(() =>
+  competitionOptions.value.filter(o => filter.competitions.includes(o.value))
+);
+const competitionText = computed(
+  () => chosenCompetitions.value.map(o => o.label).join(", ") || t("common.all")
 );
 
 /** Passend zu den Filtern, auch einzeln abgewählte. */
@@ -279,7 +282,8 @@ const candidates = computed(() =>
     ? filterMatches(
         teamMatches(data.matches, team.value.id),
         period.value,
-        filter.competitions
+        chosenCompetitions.value.map(o => o.value),
+        data.competitions
       ).map(entry => ({ ...entry, state: computeMatch(entry.match) }))
     : []
 );
@@ -372,7 +376,7 @@ const matchRows = computed(() =>
         sets: setsFor(state, side).join(":"),
         caption: [
           formatDate(match.date),
-          competitionLabel(match.competition ?? "none"),
+          competitionName(match),
           t(`level.${match.detailLevel}`)
         ].join(" · "),
         value: point ? valueText(point.value) : "",

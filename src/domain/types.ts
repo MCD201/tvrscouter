@@ -1,13 +1,5 @@
 export type Side = "home" | "away";
 export type DetailLevel = "simple" | "medium" | "detailed";
-export const COMPETITIONS = [
-  "league",
-  "cup",
-  "tournament",
-  "friendly"
-] as const;
-export type Competition = (typeof COMPETITIONS)[number];
-
 export type Position = "S" | "OH" | "MB" | "OP" | "L";
 
 export type Skill = "serve" | "receive" | "set" | "attack" | "block" | "dig";
@@ -33,6 +25,13 @@ export interface Team {
   updatedAt?: number;
   name: string;
   players: Player[];
+}
+
+export interface Competition {
+  id: string;
+  /** Wie bei Team. */
+  updatedAt?: number;
+  name: string;
 }
 
 export type VideoSource =
@@ -98,8 +97,8 @@ export interface Match {
   date: string;
   /** Kopie der Kader, damit alte Spiele von Kaderänderungen unberührt bleiben. */
   teams: Record<Side, Team>;
-  /** Fehlt bei Spielen älterer Versionen, bis es nachgetragen wird. */
-  competition?: Competition | null;
+  /** Kennung des Wettbewerbs; fehlt bei Spielen älterer Versionen. */
+  competition?: string | null;
   bestOf: 3 | 5;
   detailLevel: DetailLevel;
   scouted: Side | "both";

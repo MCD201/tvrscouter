@@ -14,6 +14,12 @@ it("zeigt nach dem Import auch Einträge ohne Zeitstempel neu an", async () => {
   const data = useDataStore();
   await data.load();
   const incoming = { ...match(), events: [point("home")] };
-  expect(await data.importEntries([], [incoming])).toBe(true);
+  expect(
+    await data.importEntries({
+      teams: [],
+      matches: [incoming],
+      competitions: []
+    })
+  ).toBe(true);
   expect(data.matches[0]!.events).toHaveLength(1);
 });

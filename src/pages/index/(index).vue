@@ -4,6 +4,15 @@
       <h1 class="text-h5 q-my-none">{{ t("matches.title") }}</h1>
       <q-space />
       <q-btn
+        flat
+        no-caps
+        color="primary"
+        class="q-mr-sm"
+        icon="emoji_events"
+        :label="t('competitions.manage')"
+        @click="editingCompetitions = true"
+      />
+      <q-btn
         color="primary"
         no-caps
         icon="add"
@@ -32,8 +41,7 @@
         <q-item-section>
           <q-item-label class="text-subtitle1">{{ title(match) }}</q-item-label>
           <q-item-label caption>
-            {{ formatDate(match.date) }} ·
-            {{ t(`competition.${match.competition ?? "none"}`) }} ·
+            {{ formatDate(match.date) }} · {{ competitionName(match) }} ·
             {{ t(`level.${match.detailLevel}`) }}
           </q-item-label>
         </q-item-section>
@@ -82,6 +90,7 @@
     </q-list>
 
     <MatchDialog v-model="open" :match="selected" />
+    <CompetitionDialog v-model="editingCompetitions" />
   </q-page>
 </template>
 
@@ -89,7 +98,9 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQuasar } from "quasar";
+import CompetitionDialog from "@/components/CompetitionDialog.vue";
 import MatchDialog from "@/components/MatchDialog.vue";
+import { useCompetitionName } from "@/composables/useCompetitionName";
 import { formatDate } from "@/composables/useLabels";
 import { useBackupStore } from "@/stores/backup";
 import { useDataStore } from "@/stores/data";
@@ -101,6 +112,8 @@ const $q = useQuasar();
 const data = useDataStore();
 const backup = useBackupStore();
 const open = ref(false);
+const editingCompetitions = ref(false);
+const competitionName = useCompetitionName();
 const selectedId = ref<string | null>(null);
 // Über die Kennung, weil ein anderer Tab das Spiel ersetzen kann.
 const selected = computed(

@@ -49,10 +49,12 @@ export default {
     export: "Sicherung exportieren",
     import: "Sicherung importieren",
     plan: {
-      added: "Neu: {teams} Teams, {matches} Spiele.",
-      newer: "In der Sicherung neuer: {teams} Teams, {matches} Spiele.",
+      added:
+        "Neu: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe.",
+      newer:
+        "In der Sicherung neuer: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe.",
       conflicts:
-        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele."
+        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe."
     },
     keep: "Diese hier behalten",
     replace: "Durch die Sicherung ersetzen",
@@ -70,11 +72,16 @@ export default {
     OP: "Diagonal",
     L: "Libero"
   },
-  competition: {
-    league: "Liga",
-    cup: "Pokal",
-    tournament: "Turnier",
-    friendly: "Test",
+  competitions: {
+    manage: "Wettbewerbe",
+    title: "Wettbewerbe bearbeiten",
+    name: "Name",
+    add: "Wettbewerb hinzufügen",
+    usage: "{n} Spiele",
+    empty: "Keine Wettbewerbe angelegt.",
+    invalid: "Jeder Wettbewerb braucht einen eigenen Namen.",
+    orphaned:
+      "Beim Speichern stehen {n} Spiele ohne Wettbewerb da. Die Spiele selbst bleiben erhalten.",
     none: "Ohne Wettbewerb"
   },
   level: { simple: "Einfach", medium: "Mittel", detailed: "Detailliert" },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { axisTicks } from "@/domain/axis";
 import { createBackup, parseBackup } from "@/domain/backup";
+import { DEFAULT_COMPETITIONS } from "@/domain/competitions";
 import { computeMatch } from "@/domain/rally";
 import {
   filterMatches,
@@ -11,7 +12,6 @@ import {
   seasonTable,
   teamMatches,
   trend,
-  type CompetitionFilter,
   type Period
 } from "@/domain/season";
 import type { ActionEvent, Match } from "@/domain/types";
@@ -50,12 +50,15 @@ describe("Saison", () => {
       [
         game("c", "2026-09-03", { competition: "cup" }),
         game("a", "2026-09-01", { competition: "league" }),
-        game("b", "2026-09-02")
+        // Ein gelöschter Wettbewerb zählt wie keiner.
+        game("b", "2026-09-02", { competition: "weg" })
       ],
       "h"
     );
-    const ids = (period: Period, competitions: CompetitionFilter[]) =>
-      filterMatches(entries, period, competitions).map(e => e.match.id);
+    const ids = (period: Period, chosen: string[]) =>
+      filterMatches(entries, period, chosen, DEFAULT_COMPETITIONS).map(
+        e => e.match.id
+      );
     expect(ids({ from: "", to: "" }, [])).toEqual(["a", "b", "c"]);
     expect(ids({ from: "2026-09-02", to: "2026-09-02" }, [])).toEqual(["b"]);
     expect(ids({ from: "", to: "" }, ["cup", "none"])).toEqual(["b", "c"]);
@@ -149,15 +152,17 @@ describe("Saison", () => {
   });
 });
 
-it("prüft den Wettbewerb beim Import", () => {
-  const parse = (competition: unknown) =>
-    parseBackup(
-      JSON.stringify(createBackup([], [{ ...match(), competition } as Match]))
-    );
-  expect(parse("cup")).not.toBeNull();
-  expect(parse(null)).not.toBeNull();
-  expect(parse(undefined)).not.toBeNull();
-  expect(parse("quatsch")).toBeNull();
+it("liest Sicherungen ohne Wettbewerbe und weist falsche ab", () => {
+  const backup = createBackup({
+    teams: [],
+    matches: [match()],
+    competitions: []
+  });
+  const parse = (extra: object) =>
+    parseBackup(JSON.stringify({ ...backup, ...extra }));
+  expect(parse({ competitions: undefined })?.competitions).toEqual([]);
+  expect(parse({ competitions: [{ id: "x" }] })).toBeNull();
+  expect(parse({ matches: [{ ...match(), competition: 5 }] })).toBeNull();
 });
 
 it("wählt runde Achsenwerte", () => {

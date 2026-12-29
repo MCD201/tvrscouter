@@ -9,6 +9,7 @@ import {
   type PlayerTableData,
   type RotationRow
 } from "./stats";
+import { competitionOf } from "./competitions";
 import type { Competition, Match, Player, Side, Team } from "./types";
 import { opponent } from "./types";
 
@@ -44,20 +45,18 @@ export function teamMatches(
     .sort((a, b) => a.match.date.localeCompare(b.match.date));
 }
 
-/** "none" steht für Spiele, bei denen der Wettbewerb noch fehlt. */
-export type CompetitionFilter = Competition | "none";
-
 export function filterMatches(
   entries: readonly TeamMatch[],
   { from, to }: Period,
-  competitions: readonly CompetitionFilter[]
+  /** Gewählte Kennungen, auch NO_COMPETITION; leer für alle. */
+  chosen: readonly string[],
+  competitions: readonly Competition[]
 ): TeamMatch[] {
   return entries.filter(
     ({ match }) =>
       (!from || match.date >= from) &&
       (!to || match.date <= to) &&
-      (!competitions.length ||
-        competitions.includes(match.competition ?? "none"))
+      (!chosen.length || chosen.includes(competitionOf(match, competitions)))
   );
 }
 

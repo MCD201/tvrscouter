@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
-import type { Match, Team } from "@/domain/types";
+import { DEFAULT_COMPETITIONS } from "@/domain/competitions";
+import type { Competition, Match, Team } from "@/domain/types";
 
 interface VideoHandle {
   matchId: string;
@@ -18,6 +19,7 @@ class ScouterDb extends Dexie {
   videoHandles!: Table<VideoHandle, string>;
 
   settings!: Table<Setting, string>;
+  competitions!: Table<Competition, string>;
 
   constructor() {
     super("tvrscouter");
@@ -27,6 +29,15 @@ class ScouterDb extends Dexie {
       videoHandles: "matchId"
     });
     this.version(2).stores({ settings: "key" });
+    this.version(3)
+      .stores({ competitions: "id" })
+      .upgrade(tx =>
+        tx.table("competitions").bulkAdd([...DEFAULT_COMPETITIONS])
+      );
+    // Eine neue Datenbank durchläuft keine Upgrades.
+    this.on("populate", tx =>
+      tx.table("competitions").bulkAdd([...DEFAULT_COMPETITIONS])
+    );
   }
 }
 
