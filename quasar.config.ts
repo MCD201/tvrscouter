@@ -48,7 +48,8 @@ export default defineConfig(ctx => {
       vueRouterMode: "hash", // available values: 'hash', 'history'
       // vueRouterBase,
 
-      // publicPath: '/',
+      // Unterordner beim Hosting, z. B. "/tvrscouter/" auf GitHub Pages
+      publicPath: process.env.PUBLIC_PATH ?? "/",
       // define: {},
       // defineEnv: {}
       // ignorePublicFolder: true,

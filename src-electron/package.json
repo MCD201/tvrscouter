@@ -1,8 +1,8 @@
 {
   "name": "quasar-electron-app",
   "version": "1.0.0",
-  "description": "Quasar Electron Folder",
   "private": true,
+  "description": "Quasar Electron Folder",
   "type": "module",
   "devDependencies": {
     "electron": "^45.8.2"

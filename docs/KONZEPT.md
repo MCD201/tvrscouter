@@ -65,7 +65,6 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 
 ## Noch offen
 
-- Hosting: Die Web-App braucht eine https-Adresse.
 - Auswertung über mehrere Spiele hinweg.
 - Aktionen nachträglich in die Mitte einfügen (bisher: ändern und löschen).
 - Mehrere Videodateien pro Spiel.

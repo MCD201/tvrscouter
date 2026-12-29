@@ -45,8 +45,14 @@ npm run build
 ```
 
 Das Ergebnis liegt in `dist/pwa` und muss über https (oder `localhost`)
-ausgeliefert werden. Liegt die App in einem Unterordner, vorher `publicPath` in
-`quasar.config.ts` setzen.
+ausgeliefert werden. Liegt die App in einem Unterordner, vorher die Variable
+`PUBLIC_PATH` setzen, zum Beispiel `/tvrscouter/`.
+
+### Veröffentlichen
+
+Jeder Push auf `main` prüft, baut und veröffentlicht die App über
+`.github/workflows/deploy.yml` auf GitHub Pages. Einmalig nötig: im Repository
+unter Settings → Pages als Source „GitHub Actions“ wählen.
 
 ### Customize the configuration
 
