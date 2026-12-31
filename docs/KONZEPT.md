@@ -10,7 +10,7 @@
 | Datenhaltung   | Nur lokal (IndexedDB), Sicherung und Weitergabe als JSON-Datei     |
 | Videoquelle    | Lokale Dateien und YouTube                                         |
 | Erfasste Teams | Pro Spiel wählbar: beide, nur Heim, nur Gast                       |
-| Eingabe        | Tastatur, Maus und Sprache                                         |
+| Eingabe        | Tastatur und Maus                                                  |
 | Auswertung     | Spielerstatistik, Videoclips, Rotationsanalyse, Richtungen/Heatmap |
 
 ## Detailstufen
@@ -111,28 +111,6 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Gespeicherte Änderungen erscheinen sofort in allen offenen Tabs.
 - Beruht eine Eingabe trotzdem auf einem veralteten Stand, wird sie nicht
   gespeichert. Die App zeigt einen Hinweis und den aktuellen Stand.
-
-## Spracheingabe
-
-- Gedacht für das Scouten nach dem Spiel, neben den Tasten. `M` oder das
-  Mikrofon schaltet sie ein; danach hört sie zu, bis man sie ausschaltet.
-- Eine Ansage besteht aus Nummer oder Name, Aktion und Bewertung, zum Beispiel
-  „Sieben, Angriff, Punkt“. Die Bewertung speichert die Aktion, danach kann
-  gleich die nächste folgen. Weitere Beispiele stehen unter „Tastenkürzel“.
-- Ansagen, Tasten und Maus füllen dieselbe Auswahl. Ungesagtes ergänzt der
-  Vorschlag. Ohne Team gilt das vorgeschlagene, bei Aufschlag und Annahme das
-  aufschlagende oder annehmende, bei einem Namen das Team des Spielers.
-- Gespeichert wird nur, was vollständig und eindeutig ist. Sonst nennt die App
-  den Grund und behält, was sie verstanden hat. Eine Aktion ohne Spieler
-  verlangt das Wort „unbekannt“.
-- „Von vier“ ist eine Zone, „von der Vier“ der Spieler mit dieser Nummer.
-- Als Videozeit gilt der Beginn der Ansage. Bei mehreren Aktionen in einer
-  Ansage wird die Zeit nach der Lage im Satz geschätzt.
-- Erkannt wird ausschließlich auf dem Gerät, der Ton verlässt es nicht. Nötig
-  sind ein aktuelles Chrome oder Edge am Computer und einmal Internet für das
-  deutsche Sprachpaket.
-- Mit Ton Kopfhörer benutzen, sonst hört das Mikrofon das Video mit.
-- Wörter und übliche Verhörer stehen in `src/domain/speech.ts`.
 
 ## Aktionen nachtragen
 

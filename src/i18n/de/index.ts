@@ -295,75 +295,7 @@ export default {
     undo: "Letzten Eintrag rückgängig machen",
     redo: "Entfernten Eintrag wiederherstellen",
     substitution: "Wechsel eintragen",
-    escape: "Eingabe verwerfen, sonst Nachtragen beenden",
-    speech: "Spracheingabe ein- oder ausschalten"
-  },
-  speech: {
-    title: "Spracheingabe",
-    listening: "Hört zu. Zum Beispiel: „Sieben, Angriff, Punkt“",
-    loading:
-      "Wird vorbereitet. Beim ersten Mal lädt der Browser das deutsche Sprachpaket.",
-    ignored: "Nicht als Ansage erkannt.",
-    incomplete: "Übernommen, die Bewertung fehlt noch.",
-    help: "Die Bewertung speichert die Aktion. Ungesagtes ergänzt der Vorschlag oder eine Taste. Beim Scouten mit Ton Kopfhörer benutzen, sonst hört das Mikrofon das Video mit.",
-    failure: {
-      unsupported:
-        "Dieser Browser kann Sprache nicht auf dem Gerät erkennen. Am Computer geht es mit aktuellem Chrome oder Edge.",
-      noLanguage:
-        "Das deutsche Sprachpaket ist nicht verfügbar oder ließ sich nicht laden.",
-      denied: "Der Zugriff auf das Mikrofon ist nicht erlaubt.",
-      noMicrophone: "Kein Mikrofon gefunden.",
-      failed: "Die Spracherkennung wurde unerwartet beendet."
-    },
-    problem: {
-      unclear: "Nicht gespeichert, unklar: {value}",
-      side: "{value} wird in diesem Spiel nicht erfasst.",
-      player: "Nicht eindeutig auf dem Feld: {value}",
-      noPlayer: "Es fehlt, wer die Aktion gespielt hat.",
-      noSkill: "Es fehlt die Aktion.",
-      skill: "{value} ist an dieser Stelle nicht möglich.",
-      detail: "Zone oder Angriffsart passt hier nicht.",
-      rating: "Diese Bewertung gibt es bei {value} nicht.",
-      setOver: "Der Satz ist beendet."
-    },
-    command: {
-      undo: "Rückgängig gemacht",
-      redo: "Wiederhergestellt",
-      discard: "Eingabe verworfen",
-      play: "Video läuft",
-      pause: "Video angehalten",
-      back: "5 Sekunden zurück",
-      forward: "5 Sekunden vor",
-      slower: "Langsamer",
-      faster: "Schneller"
-    },
-    example: {
-      full: {
-        say: "Sieben, Angriff, Punkt",
-        result: "Nummer oder Name, Aktion, Bewertung"
-      },
-      short: {
-        say: "Ass",
-        result: "Kurzform, wenn der Vorschlag den Rest schon enthält"
-      },
-      zones: {
-        say: "Sieben, Finte von vier nach eins, Punkt",
-        result: "Angriffsart und Zonen, nur in der Stufe Detailliert"
-      },
-      chain: {
-        say: "Drei Annahme gut, sieben Angriff Fehler",
-        result: "Mehrere Aktionen hintereinander"
-      },
-      point: { say: "Punkt Heim", result: "Punkt ohne Aktion" },
-      undo: {
-        say: "Rückgängig",
-        result: "Letzten Eintrag entfernen, „Korrektur“ verwirft die Auswahl"
-      },
-      video: {
-        say: "Pause, weiter, zurück, vorwärts",
-        result: "Video steuern, einzeln angesagt; auch langsamer, schneller"
-      }
-    }
+    escape: "Eingabe verwerfen, sonst Nachtragen beenden"
   },
   video: {
     choose: "Videodatei wählen",
