@@ -3,7 +3,6 @@ import type {
   Lineup,
   Match,
   MatchEvent,
-  Player,
   Quality,
   SetSetup,
   Side,
@@ -335,26 +334,6 @@ export function beachPlayer(
     return last.skill === "set" ? partner : null;
   }
   return skill === "set" && defended ? partner : null;
-}
-
-/** Feldspieler und Liberos; ohne vollständige Aufstellung der ganze Kader. */
-export function courtPlayers(
-  match: Match,
-  state: SetState,
-  side: Side
-): Player[] {
-  const lineup = state.lineup[side];
-  const roster = match.teams[side].players;
-  return lineup.includes(null)
-    ? roster
-    : roster.filter(p => p.position === "L" || lineup.includes(p.id));
-}
-
-/** Aufschlag und Annahme hängen davon ab, wer gerade aufschlägt. */
-export function isAllowed(state: SetState, side: Side, skill: Skill): boolean {
-  if (skill === "serve") return side === state.serving && !state.rallyOpen;
-  if (skill === "receive") return side !== state.serving;
-  return true;
 }
 
 /** Schlägt die wahrscheinlich nächste Aktion vor, um Eingaben zu sparen. */
