@@ -112,9 +112,20 @@
 import { computed, ref, watch } from "vue";
 import CourtMap from "./CourtMap.vue";
 import { qualityColor, useLabels } from "@/composables/useLabels";
-import { beachPlayer, suggestNext, type SetState } from "@/domain/rally";
+import {
+  beachPlayer,
+  courtPlayers,
+  isAllowed as canPlay,
+  suggestNext,
+  type SetState
+} from "@/domain/rally";
 import { disciplineOf, RULES } from "@/domain/rules";
 import { hasZones, qualitiesFor, skillsFor } from "@/domain/skills";
+import {
+  resolvePhrase,
+  type Phrase,
+  type SpeechProblem
+} from "@/domain/speech";
 import { opponent, SIDES } from "@/domain/types";
 import type {
   ActionEvent,
@@ -170,7 +181,8 @@ interface Draft {
   side?: Side;
   /** undefined: noch nichts gewählt, der Vorschlag gilt. */
   skill?: Skill;
-  playerId?: string;
+  /** null: ausdrücklich ohne Spieler. */
+  playerId?: string | null;
   attackType?: AttackType;
   startZone?: Zone;
   endZone?: Zone;
@@ -195,7 +207,7 @@ const skill = computed<Skill | null>(() => {
   return side.value === suggestion.value.side ? suggestion.value.skill : null;
 });
 const playerId = computed<string | null>(() => {
-  if (draft.value.playerId) return draft.value.playerId;
+  if (draft.value.playerId !== undefined) return draft.value.playerId;
   if (props.state.beach) {
     return skill.value && beachPlayer(props.state, side.value, skill.value);
   }
@@ -203,14 +215,9 @@ const playerId = computed<string | null>(() => {
   return side.value === s.side && skill.value === s.skill ? s.playerId : null;
 });
 
-/** Feldspieler und Liberos; ohne vollständige Aufstellung der ganze Kader. */
-const players = computed(() => {
-  const lineup = props.state.lineup[side.value];
-  const roster = props.match.teams[side.value].players;
-  return lineup.includes(null)
-    ? roster
-    : roster.filter(p => p.position === "L" || lineup.includes(p.id));
-});
+const players = computed(() =>
+  courtPlayers(props.match, props.state, side.value)
+);
 
 // Nach jeder Änderung am Spielverlauf beginnt die Eingabe von vorn.
 watch(() => [props.match.events.length, props.state.number], reset);
@@ -223,13 +230,7 @@ function touch() {
   draft.value.stamp ??= props.clock();
 }
 
-function isAllowed(item: Skill): boolean {
-  if (item === "serve") {
-    return side.value === props.state.serving && !props.state.rallyOpen;
-  }
-  if (item === "receive") return side.value !== props.state.serving;
-  return true;
-}
+const isAllowed = (item: Skill) => canPlay(props.state, side.value, item);
 
 function selectSide(next: Side) {
   if (next === side.value) return;
@@ -238,7 +239,7 @@ function selectSide(next: Side) {
   touch();
 }
 
-function selectPlayer(id: string) {
+function selectPlayer(id: string | null) {
   touch();
   draft.value.playerId = id;
   draft.value.digits = "";
@@ -267,12 +268,12 @@ function pickZone(half: "left" | "right", zone: Zone) {
   else draft.value.endZone = zone;
 }
 
-function commit(quality: Quality) {
-  if (!skill.value || !isAllowed(skill.value)) return;
+function commit(quality: Quality): NewAction | null {
+  if (!skill.value || !isAllowed(skill.value)) return null;
   touch();
   const { attackType, startZone, endZone, stamp } = draft.value;
   const zones = detailed.value && hasZones(skill.value);
-  emit("commit", {
+  const action: NewAction = {
     side: side.value,
     skill: skill.value,
     playerId: playerId.value,
@@ -283,7 +284,35 @@ function commit(quality: Quality) {
     ...(detailed.value && skill.value === "attack" && attackType
       ? { attackType }
       : {})
-  });
+  };
+  emit("commit", action);
+  return action;
+}
+
+/** Übernimmt eine Ansage in die Auswahl und speichert sie, wenn sie reicht. */
+function speak(
+  phrase: Phrase,
+  stamp: Stamp
+): { action: NewAction | null; problem: SpeechProblem | null } {
+  const { pick, quality, problem } = resolvePhrase(
+    phrase,
+    draft.value,
+    props.state,
+    props.match
+  );
+  const { stamp: started, playerId: chosen } = draft.value;
+  const isUsed = quality !== null || Object.keys(pick).length > 1;
+  // Ein neu genannter Spieler beginnt eine neue Aktion mit eigener Zeit.
+  if (isUsed && (!started || (chosen && pick.playerId))) {
+    draft.value.stamp = stamp;
+  }
+  selectSide(pick.side);
+  if (pick.skill) selectSkill(pick.skill);
+  if (pick.playerId !== undefined) selectPlayer(pick.playerId);
+  if (pick.attackType) selectType(pick.attackType);
+  if (pick.startZone) pickZone("left", pick.startZone);
+  if (pick.endZone) pickZone("right", pick.endZone);
+  return { action: quality ? commit(quality) : null, problem };
 }
 
 function typeDigit(digit: string) {
@@ -355,7 +384,7 @@ function handleKey(key: string): boolean {
   return false;
 }
 
-defineExpose({ handleKey, reset, side });
+defineExpose({ handleKey, reset, side, speak });
 </script>
 
 <style scoped lang="scss">
