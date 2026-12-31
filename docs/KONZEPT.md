@@ -98,8 +98,8 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
 - Andere Dateien im Ordner werden nie verändert, auch nicht die Sicherungen
   anderer Geräte.
 - Ohne automatische Sicherung erinnert die App nach sieben Tagen.
-- Videos sind nicht enthalten, nur Teams, Spiele, Aktionen, Wettbewerbe und
-  Beach-Spieler.
+- Videos sind nicht enthalten, nur Teams, Spiele, Aktionen, Wettbewerbe,
+  Beach-Spieler und Playlists.
 
 - Beim Import werden Einträge verglichen: Neues und Neueres wird übernommen. Was
   hier neuer ist oder kein Änderungsdatum hat, bleibt, außer man wählt
@@ -151,6 +151,18 @@ Ohne laufendes Video erhält der Eintrag eine Zeit zwischen seinen Nachbarn.
 - Im Reiter „Angriff“ eines Spiels und unter „Saison“, für das Team oder einen
   Spieler: nach Annahme (auch je Annahmequalität), Gegenangriff und Angriffsart.
 - Angriffsarten gibt es nur in der Stufe „Detailliert“.
+
+## Clip-Playlists
+
+- In der Auswertung eines Spiels unter „Videoclips“ einzelne oder alle
+  gefilterten Aktionen in eine Playlist übernehmen. Sie kann Clips aus mehreren
+  Spielen enthalten, aber nur aus einem Bereich (Halle oder Beach).
+- Unter „Playlists“ abspielen, sortieren und je Clip Notiz, Vor- und Nachlauf
+  ändern. Die Notiz steht beim Abspielen unter dem Video.
+- Ein Clip verweist auf die Aktion. Korrekturen im Spiel gelten sofort auch
+  hier. Ist die Aktion gelöscht, bleibt der Clip mit Hinweis stehen.
+- Clips ohne Video oder Videozeit werden beim Abspielen übersprungen. Fehlt nur
+  die Freigabe der Videodatei, wartet die Wiedergabe auf „wieder verbinden“.
 
 ## Weitergeben
 

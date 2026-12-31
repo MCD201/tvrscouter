@@ -150,7 +150,8 @@ describe("Beachvolleyball", () => {
             teams: [],
             matches: [m],
             competitions: [],
-            persons: []
+            persons: [],
+            playlists: []
           })
         )
       );

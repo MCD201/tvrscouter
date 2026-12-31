@@ -12,11 +12,12 @@ import type {
   Discipline,
   Match,
   Person,
+  Playlist,
   Team
 } from "@/domain/types";
 
 interface Change {
-  table: "teams" | "matches" | "competitions" | "persons" | "all";
+  table: "teams" | "matches" | "competitions" | "persons" | "playlists" | "all";
   id?: string;
 }
 
@@ -26,6 +27,7 @@ export const useDataStore = defineStore("data", () => {
   const matches = ref<Match[]>([]);
   const competitions = ref<Competition[]>([]);
   const persons = ref<Person[]>([]);
+  const playlists = ref<Playlist[]>([]);
   /** Personen im Beach, über alle Paarungen hinweg. */
   const people = computed(() =>
     listPeople(persons.value, teams.value, matches.value)
@@ -34,13 +36,18 @@ export const useDataStore = defineStore("data", () => {
     competitions.value
       .filter(c => disciplineOf(c) === discipline)
       .sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const playlistsFor = (discipline: Discipline) =>
+    playlists.value
+      .filter(p => p.discipline === discipline)
+      .sort((a, b) => a.name.localeCompare(b.name, "de"));
   /** Steigt mit jeder gespeicherten Änderung, Auslöser der Sicherung. */
   const revision = ref(0);
   const tables = {
     teams: syncedTable(db.teams, teams),
     matches: syncedTable(db.matches, matches),
     competitions: syncedTable(db.competitions, competitions),
-    persons: syncedTable(db.persons, persons)
+    persons: syncedTable(db.persons, persons),
+    playlists: syncedTable(db.playlists, playlists)
   };
   let loading: Promise<unknown> | null = null;
 
@@ -110,6 +117,14 @@ export const useDataStore = defineStore("data", () => {
       tables.persons.save(person)
     );
 
+  const savePlaylist = (playlist: Playlist) =>
+    persist({ table: "playlists", id: playlist.id }, () =>
+      tables.playlists.save(playlist)
+    );
+
+  const deletePlaylist = (id: string) =>
+    persist({ table: "playlists", id }, () => tables.playlists.remove(id));
+
   /** Benennt eine Person um, auch in ihren Teams. Spiele behalten ihre Kopie. */
   async function renamePerson(info: PersonInfo, name: string) {
     if (!(await savePerson({ ...personEntry(info), name }))) return false;
@@ -159,7 +174,8 @@ export const useDataStore = defineStore("data", () => {
         ...content.teams,
         ...content.matches,
         ...content.competitions,
-        ...content.persons
+        ...content.persons,
+        ...content.playlists
       ])
         entry.updatedAt ??= now;
       await db.transaction(
@@ -168,11 +184,13 @@ export const useDataStore = defineStore("data", () => {
         db.matches,
         db.competitions,
         db.persons,
+        db.playlists,
         async () => {
           await db.teams.bulkPut(content.teams);
           await db.matches.bulkPut(content.matches);
           await db.competitions.bulkPut(content.competitions);
           await db.persons.bulkPut(content.persons);
+          await db.playlists.bulkPut(content.playlists);
         }
       );
       await reload();
@@ -184,7 +202,9 @@ export const useDataStore = defineStore("data", () => {
     competitions,
     persons,
     people,
+    playlists,
     competitionsFor,
+    playlistsFor,
     revision,
     load,
     saveTeam,
@@ -192,6 +212,8 @@ export const useDataStore = defineStore("data", () => {
     saveCompetition,
     deleteCompetition,
     savePerson,
+    savePlaylist,
+    deletePlaylist,
     renamePerson,
     deletePerson,
     deleteTeam,

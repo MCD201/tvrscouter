@@ -156,7 +156,8 @@ describe("Personen", () => {
       teams: [],
       matches: [],
       competitions: [],
-      persons: merged
+      persons: merged,
+      playlists: []
     });
     const parse = (persons: unknown) =>
       parseBackup(JSON.stringify({ ...backup, persons }));

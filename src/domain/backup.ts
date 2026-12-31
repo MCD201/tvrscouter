@@ -1,6 +1,13 @@
 import { splitCompetitions } from "./competitions";
 import { RULES } from "./rules";
-import type { Competition, Discipline, Match, Person, Team } from "./types";
+import type {
+  Competition,
+  Discipline,
+  Match,
+  Person,
+  Playlist,
+  Team
+} from "./types";
 
 export const BACKUP_VERSION = 1;
 
@@ -14,18 +21,21 @@ export interface Backup {
   competitions: Competition[];
   /** Leer bei Sicherungen älterer Versionen. */
   persons: Person[];
+  /** Leer bei Sicherungen älterer Versionen. */
+  playlists: Playlist[];
 }
 
 export type BackupContent = Pick<
   Backup,
-  "teams" | "matches" | "competitions" | "persons"
+  "teams" | "matches" | "competitions" | "persons" | "playlists"
 >;
 
 export function createBackup({
   teams,
   matches,
   competitions,
-  persons
+  persons,
+  playlists
 }: BackupContent): Backup {
   return {
     app: "tvrscouter",
@@ -34,7 +44,8 @@ export function createBackup({
     teams,
     matches,
     competitions,
-    persons
+    persons,
+    playlists
   };
 }
 
@@ -86,6 +97,26 @@ function isPerson(v: unknown): v is Person {
   );
 }
 
+function isPlaylist(v: unknown): v is Playlist {
+  return (
+    isObject(v) &&
+    typeof v.id === "string" &&
+    isVersion(v.updatedAt) &&
+    (v.discipline === "indoor" || v.discipline === "beach") &&
+    typeof v.name === "string" &&
+    Array.isArray(v.clips) &&
+    v.clips.every(
+      c =>
+        isObject(c) &&
+        [c.id, c.matchId, c.eventId, c.note].every(
+          x => typeof x === "string"
+        ) &&
+        Number.isFinite(c.before) &&
+        Number.isFinite(c.after)
+    )
+  );
+}
+
 function isSideSetup(v: unknown, size: number): boolean {
   return isObject(v) && Array.isArray(v.lineup) && v.lineup.length === size;
 }
@@ -131,6 +162,7 @@ export function parseBackup(text: string): Backup | null {
   if (isObject(data)) {
     data.competitions ??= [];
     data.persons ??= [];
+    data.playlists ??= [];
   }
   if (
     !isObject(data) ||
@@ -143,7 +175,9 @@ export function parseBackup(text: string): Backup | null {
     !Array.isArray(data.competitions) ||
     !data.competitions.every(isCompetition) ||
     !Array.isArray(data.persons) ||
-    !data.persons.every(isPerson)
+    !data.persons.every(isPerson) ||
+    !Array.isArray(data.playlists) ||
+    !data.playlists.every(isPlaylist)
   ) {
     return null;
   }

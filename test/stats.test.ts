@@ -122,7 +122,8 @@ describe("Sicherung", () => {
       teams: [m.teams.home],
       matches: [m],
       competitions: [{ id: "x", name: "Kreispokal", discipline: "indoor" }],
-      persons: []
+      persons: [],
+      playlists: []
     });
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
     expect(parseBackup("{}")).toBeNull();

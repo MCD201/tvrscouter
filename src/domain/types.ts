@@ -62,6 +62,29 @@ export interface Competition {
   name: string;
 }
 
+/**
+ * Verweist auf eine Aktion. Zeit und Bewertung stehen nur im Spiel, damit
+ * Korrekturen dort auch für die Playlist gelten.
+ */
+export interface PlaylistClip {
+  id: string;
+  matchId: string;
+  eventId: string;
+  note: string;
+  /** Sekunden vor und nach der Aktion. */
+  before: number;
+  after: number;
+}
+
+export interface Playlist {
+  id: string;
+  /** Wie bei Team. */
+  updatedAt?: number;
+  discipline: Discipline;
+  name: string;
+  clips: PlaylistClip[];
+}
+
 export type VideoSource =
   | { kind: "file"; name: string }
   | { kind: "youtube"; videoId: string };
