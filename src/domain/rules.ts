@@ -6,6 +6,8 @@ interface Rules {
   defaultBestOf: Match["bestOf"];
   /** Punkte für einen Satz; der Entscheidungssatz geht immer bis 15. */
   points: number;
+  /** Wählbare Satzlängen; leer, wenn immer `points` gilt. */
+  setPoints: readonly NonNullable<Match["setPoints"]>[];
   positions: readonly Position[];
   attackTypes: readonly AttackType[];
 }
@@ -16,6 +18,7 @@ export const RULES: Record<Discipline, Rules> = {
     bestOf: [3, 5],
     defaultBestOf: 5,
     points: 25,
+    setPoints: [],
     positions: ["S", "OH", "MB", "OP", "L"],
     attackTypes: ["hard", "roll", "tip"]
   },
@@ -24,6 +27,7 @@ export const RULES: Record<Discipline, Rules> = {
     bestOf: [1, 3],
     defaultBestOf: 3,
     points: 21,
+    setPoints: [21, 15],
     positions: ["BL", "DF"],
     attackTypes: ["hard", "cut", "line", "cross", "poke"]
   }
@@ -40,13 +44,10 @@ export const isBeach = (entry: { discipline?: Discipline }): boolean =>
 export const pairName = (players: readonly Player[]): string =>
   players.map(p => p.name.trim()).join(" / ");
 
-export function targetScore(
-  set: number,
-  bestOf: Match["bestOf"],
-  discipline: Discipline
-): number {
+export function targetScore(match: Match, set: number): number {
   // Ein einzelner Satz ist kein Entscheidungssatz.
-  return bestOf > 1 && set === bestOf ? 15 : RULES[discipline].points;
+  if (match.bestOf > 1 && set === match.bestOf) return 15;
+  return match.setPoints ?? RULES[disciplineOf(match)].points;
 }
 
 /** Leere Sätze lassen sich nur am Ende des Spiels entfernen. */

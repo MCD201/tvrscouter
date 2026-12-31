@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "@/domain/backup";
-import { beachPlayer, computeMatch, suggestNext } from "@/domain/rally";
+import {
+  beachPlayer,
+  computeMatch,
+  nextHomeRight,
+  suggestNext
+} from "@/domain/rally";
 import { canRemoveSet } from "@/domain/rules";
 import { seasonOf, sideOutRows } from "@/domain/season";
 import type { ActionEvent, Match, MatchEvent, Side } from "@/domain/types";
@@ -67,6 +72,28 @@ describe("Beachvolleyball", () => {
     expect(computeMatch(single).winner).toBe("home");
   });
 
+  it("spielt mit Satzlänge 15 alle Sätze bis 15, Seitenwechsel alle 5", () => {
+    const short = { setPoints: 15 } as const;
+    expect(first(points("home", 14), short).winner).toBeNull();
+    expect(first(points("home", 15), short).winner).toBe("home");
+    // Auch hier braucht es zwei Punkte Abstand.
+    const close = [...points("home", 14), ...points("away", 14)];
+    expect(first([...close, point("home")], short).winner).toBeNull();
+    expect(first([...close, ...points("home", 2)], short).winner).toBe("home");
+    expect(
+      [5, 7, 10, 15].map(n => first(points("home", n), short).sideChange)
+    ).toEqual([true, false, true, false]);
+
+    const single = beach(points("home", 15), { ...short, bestOf: 1 });
+    expect(computeMatch(single).winner).toBe("home");
+    // Ausdrücklich 21 gilt wie ohne Angabe, der dritte Satz bleibt bei 15.
+    const long = { setPoints: 21 } as const;
+    expect(first(points("home", 20), long).winner).toBeNull();
+    expect(first(points("home", 21), long).winner).toBe("home");
+    const third = computeMatch(beach(points("away", 15, 3), long)).sets[2]!;
+    expect(third.winner).toBe("away");
+  });
+
   it("meldet den Seitenwechsel alle 7, im Entscheidungssatz alle 5 Punkte", () => {
     const at = (n: number, set = 1) =>
       computeMatch(beach(points("home", n, set))).sets[set - 1]!.sideChange;
@@ -86,6 +113,49 @@ describe("Beachvolleyball", () => {
     const indoor = match();
     indoor.events = points("home", 7);
     expect(computeMatch(indoor).sets[0]!.sideChange).toBe(false);
+  });
+
+  it("dreht das Spielfeld bei jedem Seitenwechsel", () => {
+    const right = (n: number, extra: Partial<Match> = {}) =>
+      first(points("home", n), extra).homeRight;
+    expect([0, 6, 7, 13, 14, 20].map(n => right(n))).toEqual([
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]);
+    expect([4, 5, 10].map(n => right(n, { setPoints: 15 }))).toEqual([
+      false,
+      true,
+      false
+    ]);
+    // Am Satzende (15) wird nicht mehr gewechselt.
+    expect(right(15, { setPoints: 15 })).toBe(false);
+
+    // Beginnt das Heimteam rechts, ist alles umgekehrt.
+    const m = beach(points("home", 8));
+    m.sets[0]!.homeRight = true;
+    const state = computeMatch(m);
+    expect(state.sets[0]!.homeRight).toBe(false);
+    // Der siebte Ballwechsel lief noch vor dem Wechsel.
+    expect(
+      m.events.slice(5).map(e => state.contexts.get(e.id)!.homeRight)
+    ).toEqual([true, true, false]);
+  });
+
+  it("schlägt die Seite im nächsten Satz vor", () => {
+    expect(nextHomeRight(undefined)).toBe(false);
+    // Beach: bleibt wie zuletzt, bei 21:0 nach zwei, bei 21:1 nach drei Wechseln.
+    expect(nextHomeRight(first(points("home", 21)))).toBe(false);
+    const odd = [...points("away", 1), ...points("home", 21)];
+    expect(nextHomeRight(first(odd))).toBe(true);
+    // Halle: Die Teams wechseln nach jedem Satz.
+    const indoor = match();
+    expect(nextHomeRight(computeMatch(indoor).sets[0])).toBe(true);
+    indoor.sets[0]!.homeRight = true;
+    expect(nextHomeRight(computeMatch(indoor).sets[0])).toBe(false);
   });
 
   it("schlägt vor, wer als Nächstes spielt", () => {
@@ -156,6 +226,8 @@ describe("Beachvolleyball", () => {
         )
       );
     expect(parse(beach())).not.toBeNull();
+    expect(parse(beach([], { setPoints: 15 }))?.matches[0]?.setPoints).toBe(15);
+    expect(parse(beach([], { setPoints: 18 as unknown as 15 }))).toBeNull();
     expect(parse(beach([], { discipline: "indoor" }))).toBeNull();
     expect(parse({ ...match(), discipline: "beach" })).toBeNull();
     expect(

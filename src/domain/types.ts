@@ -103,6 +103,8 @@ export interface SideSetup {
 export interface SetSetup {
   number: number;
   firstServe: Side;
+  /** Das Heimteam beginnt den Satz im Video rechts; fehlt bei älteren Spielen. */
+  homeRight?: boolean;
   home: SideSetup;
   away: SideSetup;
 }
@@ -156,6 +158,8 @@ export interface Match {
   /** Fehlt bei Hallenspielen älterer Versionen. */
   discipline?: Discipline;
   bestOf: 1 | 3 | 5;
+  /** Nur Beach: Punkte je Satz; fehlt bei Spielen älterer Versionen (21). */
+  setPoints?: 15 | 21;
   detailLevel: DetailLevel;
   scouted: Side | "both";
   video: VideoSource | null;

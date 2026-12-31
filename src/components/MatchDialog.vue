@@ -67,6 +67,9 @@
               toggle-color="primary"
               :options="group.options"
             />
+            <div v-if="group.hint" class="text-caption text-grey-8 q-mt-xs">
+              {{ group.hint }}
+            </div>
           </div>
           <q-btn
             v-if="match"
@@ -126,6 +129,8 @@ interface Form {
   competition: string | null;
   discipline: Discipline;
   bestOf: Match["bestOf"];
+  /** Nur Beach. */
+  setPoints: Match["setPoints"] | undefined;
   detailLevel: DetailLevel;
   scouted: Side | "both";
 }
@@ -134,6 +139,15 @@ function defaultCompetition(discipline: Discipline): string | null {
   const list = data.competitionsFor(discipline);
   const league = competitionId("league", discipline);
   return (list.find(c => c.id === league) ?? list[0])?.id ?? null;
+}
+
+const SET_POINTS_KEY = "tvrscouter.setPoints";
+
+/** Neue Spiele folgen der letzten Wahl, ältere ohne Angabe gingen bis 21. */
+function defaultSetPoints(discipline: Discipline): Match["setPoints"] {
+  const options = RULES[discipline].setPoints;
+  const last = Number(localStorage.getItem(SET_POINTS_KEY));
+  return (!props.match && options.find(n => n === last)) || options[0];
 }
 
 const initial = (
@@ -148,6 +162,7 @@ const initial = (
     ? (props.match.competition ?? null)
     : defaultCompetition(discipline),
   bestOf: props.match?.bestOf ?? RULES[discipline].defaultBestOf,
+  setPoints: props.match?.setPoints ?? defaultSetPoints(discipline),
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
 });
@@ -172,6 +187,8 @@ const teamOptions = computed(() =>
     .map(team => ({ label: team.name, value: team.id }))
 );
 
+const setPoints = computed(() => RULES[form.value.discipline].setPoints);
+
 const groups = computed(() => [
   {
     key: "bestOf" as const,
@@ -181,6 +198,19 @@ const groups = computed(() => [
       value
     }))
   },
+  ...(setPoints.value.length
+    ? [
+        {
+          key: "setPoints" as const,
+          label: t("matches.setPoints"),
+          options: setPoints.value.map(value => ({
+            label: t("matches.setPointsValue", { n: value }),
+            value
+          })),
+          hint: form.value.bestOf > 1 ? t("matches.decidingSet") : ""
+        }
+      ]
+    : []),
   {
     key: "detailLevel" as const,
     label: t("matches.level"),
@@ -235,7 +265,8 @@ const copy = (team: Team): Team => ({
 });
 
 async function save() {
-  const { home, away, ...settings } = form.value;
+  const { home, away, setPoints: length, ...rest } = form.value;
+  const settings = { ...rest, ...(length && { setPoints: length }) };
   let match: Match;
   if (props.match) {
     match = Object.assign(props.match, settings);
@@ -252,7 +283,11 @@ async function save() {
       events: []
     };
   }
-  if (await data.saveMatch(match)) open.value = false;
+  if (!(await data.saveMatch(match))) return;
+  if (length && !props.match) {
+    localStorage.setItem(SET_POINTS_KEY, String(length));
+  }
+  open.value = false;
 }
 
 /** Übernimmt neue und geänderte Spieler; entfernte bleiben im Spiel erhalten. */
