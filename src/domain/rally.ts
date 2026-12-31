@@ -9,7 +9,7 @@ import type {
   Skill
 } from "./types";
 import { opponent } from "./types";
-import { disciplineOf, isBeach, targetScore } from "./rules";
+import { isBeach, targetScore } from "./rules";
 import { rallyWinner } from "./skills";
 
 export type Score = Record<Side, number>;
@@ -142,7 +142,7 @@ function computeSet(
   setup: SetSetup,
   contexts: Map<string, EventContext>
 ): SetState {
-  const target = targetScore(setup.number, match.bestOf, disciplineOf(match));
+  const target = targetScore(match, setup.number);
   const state: SetState = {
     number: setup.number,
     beach: isBeach(match),

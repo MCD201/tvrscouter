@@ -60,11 +60,13 @@ Spielstand, Aufschlag und Rotation laufen in allen Stufen mit.
   Kennungen, Spiele bleiben unverändert, und es lässt sich wieder trennen.
 - Die Saison wertet wahlweise eine Person über alle Partner aus (Vergleich je
   Partner, Auswahl eines Partners) oder ein festes Paar.
-- Gespielt wird ein einzelner Satz bis 21 oder zwei Gewinnsätze (21, 21, 15),
-  jeweils mit zwei Punkten Abstand.
+- Gespielt wird ein einzelner Satz oder zwei Gewinnsätze, jeweils mit zwei
+  Punkten Abstand. Die Satzlänge ist pro Spiel einstellbar: 21 (Vorgabe) oder 15
+  Punkte. Der dritte Satz geht immer bis 15.
+- Eine spätere Änderung der Satzlänge berechnet das ganze Spiel neu.
 - Je Satz wird festgelegt, wer bei jedem Team zuerst aufschlägt. Danach wechseln
   sich beide bei jedem neuen Aufschlagrecht ab.
-- Die App meldet den Seitenwechsel nach je 7 Punkten, im Entscheidungssatz nach
+- Die App meldet den Seitenwechsel nach je 7 Punkten, in Sätzen bis 15 nach
   je 5.
 - Vorschläge: Wer annimmt oder abwehrt, greift an, der Partner spielt zu.
 - Angriffsarten: hart, Cut, Longline-Shot, Diagonal-Shot, Poke.

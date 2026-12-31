@@ -67,6 +67,9 @@
               toggle-color="primary"
               :options="group.options"
             />
+            <div v-if="group.hint" class="text-caption text-grey-8 q-mt-xs">
+              {{ group.hint }}
+            </div>
           </div>
           <q-btn
             v-if="match"
@@ -126,6 +129,8 @@ interface Form {
   competition: string | null;
   discipline: Discipline;
   bestOf: Match["bestOf"];
+  /** Nur Beach. */
+  setPoints: Match["setPoints"] | undefined;
   detailLevel: DetailLevel;
   scouted: Side | "both";
 }
@@ -148,6 +153,7 @@ const initial = (
     ? (props.match.competition ?? null)
     : defaultCompetition(discipline),
   bestOf: props.match?.bestOf ?? RULES[discipline].defaultBestOf,
+  setPoints: props.match?.setPoints ?? RULES[discipline].setPoints[0],
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
 });
@@ -172,6 +178,8 @@ const teamOptions = computed(() =>
     .map(team => ({ label: team.name, value: team.id }))
 );
 
+const setPoints = computed(() => RULES[form.value.discipline].setPoints);
+
 const groups = computed(() => [
   {
     key: "bestOf" as const,
@@ -181,6 +189,19 @@ const groups = computed(() => [
       value
     }))
   },
+  ...(setPoints.value.length
+    ? [
+        {
+          key: "setPoints" as const,
+          label: t("matches.setPoints"),
+          options: setPoints.value.map(value => ({
+            label: t("matches.setPointsValue", { n: value }),
+            value
+          })),
+          hint: form.value.bestOf > 1 ? t("matches.decidingSet") : ""
+        }
+      ]
+    : []),
   {
     key: "detailLevel" as const,
     label: t("matches.level"),
@@ -235,7 +256,8 @@ const copy = (team: Team): Team => ({
 });
 
 async function save() {
-  const { home, away, ...settings } = form.value;
+  const { home, away, setPoints: length, ...rest } = form.value;
+  const settings = { ...rest, ...(length && { setPoints: length }) };
   let match: Match;
   if (props.match) {
     match = Object.assign(props.match, settings);

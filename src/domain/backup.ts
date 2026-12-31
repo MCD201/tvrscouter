@@ -132,6 +132,7 @@ function isMatch(v: unknown): v is Match {
       v.competition === null ||
       typeof v.competition === "string") &&
     (v.bestOf === 1 || v.bestOf === 3 || v.bestOf === 5) &&
+    (v.setPoints === undefined || v.setPoints === 15 || v.setPoints === 21) &&
     isObject(v.teams) &&
     isTeam(v.teams.home) &&
     isTeam(v.teams.away) &&

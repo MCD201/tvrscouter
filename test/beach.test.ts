@@ -67,6 +67,28 @@ describe("Beachvolleyball", () => {
     expect(computeMatch(single).winner).toBe("home");
   });
 
+  it("spielt mit Satzlänge 15 alle Sätze bis 15, Seitenwechsel alle 5", () => {
+    const short = { setPoints: 15 } as const;
+    expect(first(points("home", 14), short).winner).toBeNull();
+    expect(first(points("home", 15), short).winner).toBe("home");
+    // Auch hier braucht es zwei Punkte Abstand.
+    const close = [...points("home", 14), ...points("away", 14)];
+    expect(first([...close, point("home")], short).winner).toBeNull();
+    expect(first([...close, ...points("home", 2)], short).winner).toBe("home");
+    expect(
+      [5, 7, 10, 15].map(n => first(points("home", n), short).sideChange)
+    ).toEqual([true, false, true, false]);
+
+    const single = beach(points("home", 15), { ...short, bestOf: 1 });
+    expect(computeMatch(single).winner).toBe("home");
+    // Ausdrücklich 21 gilt wie ohne Angabe, der dritte Satz bleibt bei 15.
+    const long = { setPoints: 21 } as const;
+    expect(first(points("home", 20), long).winner).toBeNull();
+    expect(first(points("home", 21), long).winner).toBe("home");
+    const third = computeMatch(beach(points("away", 15, 3), long)).sets[2]!;
+    expect(third.winner).toBe("away");
+  });
+
   it("meldet den Seitenwechsel alle 7, im Entscheidungssatz alle 5 Punkte", () => {
     const at = (n: number, set = 1) =>
       computeMatch(beach(points("home", n, set))).sets[set - 1]!.sideChange;
@@ -156,6 +178,8 @@ describe("Beachvolleyball", () => {
         )
       );
     expect(parse(beach())).not.toBeNull();
+    expect(parse(beach([], { setPoints: 15 }))?.matches[0]?.setPoints).toBe(15);
+    expect(parse(beach([], { setPoints: 18 as unknown as 15 }))).toBeNull();
     expect(parse(beach([], { discipline: "indoor" }))).toBeNull();
     expect(parse({ ...match(), discipline: "beach" })).toBeNull();
     expect(
