@@ -145,6 +145,17 @@
             {{ t("scout.sideChange") }}
           </q-banner>
 
+          <template v-if="current">
+            <SpeechBar
+              ref="speech"
+              class="q-px-md q-py-sm"
+              :match="match"
+              :clock="clock"
+              :execute="runPhrase"
+            />
+            <q-separator />
+          </template>
+
           <q-card-section v-if="current && !current.winner">
             <ScoutPanel
               ref="panel"
@@ -242,6 +253,22 @@
               <q-item-section>{{ t(`keys.${label}`) }}</q-item-section>
             </q-item>
           </q-list>
+          <q-card-section class="text-h6">
+            {{ t("speech.title") }}
+          </q-card-section>
+          <q-card-section class="q-pt-none">
+            {{ t("speech.help") }}
+          </q-card-section>
+          <q-list dense>
+            <q-item v-for="key in SPEECH_EXAMPLES" :key="key">
+              <q-item-section side style="width: 220px">
+                „{{ t(`speech.example.${key}.say`) }}“
+              </q-item-section>
+              <q-item-section>
+                {{ t(`speech.example.${key}.result`) }}
+              </q-item-section>
+            </q-item>
+          </q-list>
           <q-card-actions align="right">
             <q-btn v-close-popup flat no-caps :label="t('common.close')" />
           </q-card-actions>
@@ -270,6 +297,7 @@ import ScoutPanel, {
   type Stamp
 } from "@/components/ScoutPanel.vue";
 import BeachSetDialog from "@/components/BeachSetDialog.vue";
+import SpeechBar, { type Outcome } from "@/components/SpeechBar.vue";
 import SetWarnings from "@/components/SetWarnings.vue";
 import SetDialog from "@/components/SetDialog.vue";
 import SubstitutionDialog from "@/components/SubstitutionDialog.vue";
@@ -283,6 +311,7 @@ import {
 } from "@/domain/insert";
 import { isBeach } from "@/domain/rules";
 import { computeMatch } from "@/domain/rally";
+import type { Phrase, SpeechCommand, SpeechProblem } from "@/domain/speech";
 import { SIDES } from "@/domain/types";
 import type {
   ActionEvent,
@@ -307,16 +336,27 @@ const SHORTCUTS = [
   ["S", "substitution"],
   ["Strg+Z", "undo"],
   ["Strg+Y", "redo"],
-  ["Esc", "escape"]
+  ["Esc", "escape"],
+  ["M", "speech"]
+] as const;
+const SPEECH_EXAMPLES = [
+  "full",
+  "short",
+  "zones",
+  "chain",
+  "point",
+  "undo",
+  "video"
 ] as const;
 
 const route = useRoute("//matches/[id]/scout");
-const { t, playerLabel } = useLabels();
+const { t, playerLabel, qualityLabel } = useLabels();
 const $q = useQuasar();
 const data = useDataStore();
 
 const video = useTemplateRef<InstanceType<typeof MatchVideo>>("video");
 const panel = useTemplateRef<InstanceType<typeof ScoutPanel>>("panel");
+const speech = useTemplateRef<InstanceType<typeof SpeechBar>>("speech");
 
 const match = computed(() => data.matches.find(m => m.id === route.params.id));
 const beach = computed(() => !!match.value && isBeach(match.value));
@@ -478,8 +518,8 @@ function addAction(action: NewAction) {
   });
 }
 
-function addPoint(side: Side) {
-  append({ ...base(clock()), type: "point", side });
+function addPoint(side: Side, stamp = clock()) {
+  append({ ...base(stamp), type: "point", side });
 }
 
 function substitute(side: Side, outId: string, inId: string) {
@@ -560,6 +600,69 @@ function removeSet() {
   save();
 }
 
+function seekBy(seconds: number) {
+  const time = video.value?.getTime() ?? null;
+  if (time !== null) video.value?.seek(time + seconds);
+}
+
+function changeRate(step: 1 | -1) {
+  const rate = video.value?.changeRate(step);
+  if (!rate) return;
+  $q.notify({
+    message: `${t("video.speed")}: ${rate}×`,
+    timeout: 800,
+    group: "rate"
+  });
+}
+
+const COMMANDS: Record<SpeechCommand, () => void> = {
+  undo,
+  redo,
+  discard: () => panel.value?.reset(),
+  play: () => video.value?.play(),
+  pause: () => video.value?.pause(),
+  back: () => seekBy(-5),
+  forward: () => seekBy(5),
+  slower: () => changeRate(-1),
+  faster: () => changeRate(1)
+};
+
+function problemText({ code, value = "" }: SpeechProblem): string {
+  const isSkill = code === "skill" || code === "rating";
+  return t(`speech.problem.${code}`, {
+    value: isSkill ? t(`skill.${value}`) : value
+  });
+}
+
+/** Führt einen Abschnitt einer Ansage aus und beschreibt das Ergebnis. */
+function runPhrase(phrase: Phrase, stamp: Stamp): Outcome {
+  const { command, point } = phrase.said;
+  if (command) {
+    COMMANDS[command]();
+    return { ok: true, text: t(`speech.command.${command}`) };
+  }
+  if (!match.value || !panel.value) {
+    return { ok: false, text: problemText({ code: "setOver" }) };
+  }
+  if (point) {
+    addPoint(point, stamp);
+    const team = match.value.teams[point].name;
+    return { ok: true, text: t("scout.point", { team }) };
+  }
+  const { action, problem } = panel.value.speak(phrase, stamp);
+  if (problem) return { ok: false, text: problemText(problem) };
+  if (!action) return { ok: true, text: t("speech.incomplete") };
+  const { side, playerId, skill, quality } = action;
+  return {
+    ok: true,
+    text: [
+      playerLabel(match.value, side, playerId),
+      t(`skill.${skill}`),
+      qualityLabel(skill, quality)
+    ].join(" · ")
+  };
+}
+
 /** Liefert true, wenn die Taste verarbeitet wurde. */
 function handleKey(event: KeyboardEvent): boolean {
   if (event.ctrlKey || event.metaKey) {
@@ -575,25 +678,17 @@ function handleKey(event: KeyboardEvent): boolean {
       video.value?.toggle();
       return true;
     case "ArrowLeft":
-    case "ArrowRight": {
-      const time = video.value?.getTime() ?? null;
-      if (time !== null) {
-        video.value?.seek(time + (event.key === "ArrowLeft" ? -5 : 5));
-      }
+    case "ArrowRight":
+      seekBy(event.key === "ArrowLeft" ? -5 : 5);
       return true;
-    }
     case ",":
-    case ".": {
-      const rate = video.value?.changeRate(event.key === "," ? -1 : 1);
-      if (rate) {
-        $q.notify({
-          message: `${t("video.speed")}: ${rate}×`,
-          timeout: 800,
-          group: "rate"
-        });
-      }
+    case ".":
+      changeRate(event.key === "," ? -1 : 1);
       return true;
-    }
+  }
+  if (event.key.toLowerCase() === "m" && speech.value) {
+    speech.value.toggle();
+    return true;
   }
   if (event.key === "Escape") {
     if (panel.value?.handleKey(event.key)) return true;
