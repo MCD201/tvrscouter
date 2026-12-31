@@ -8,7 +8,7 @@
       v-for="cell in cells"
       :key="cell.key"
       class="cell"
-      @click="interactive && $emit('pick', cell.half, cell.zone)"
+      @click="interactive && $emit('pick', cell.role, cell.zone)"
     >
       <rect
         :x="cell.col * 100 + 1"
@@ -63,7 +63,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { cellOf, LEFT_CELLS, RIGHT_CELLS } from "@/domain/court";
+import { cellOf, LEFT_CELLS, RIGHT_CELLS, type ZoneRole } from "@/domain/court";
 import type { Direction } from "@/domain/stats";
 import type { Zone } from "@/domain/types";
 
@@ -72,11 +72,13 @@ const props = defineProps<{
   directions?: Direction[];
   /** Zonen per Klick wählbar (Erfassung). */
   interactive?: boolean;
+  /** Von rechts nach links statt von links nach rechts, nur zur Erfassung. */
+  flipped?: boolean;
   start?: Zone | undefined;
   end?: Zone | undefined;
 }>();
 
-defineEmits<{ pick: [half: "left" | "right", zone: Zone] }>();
+defineEmits<{ pick: [role: ZoneRole, zone: Zone] }>();
 
 const cells = computed(() => {
   const landing = new Map<Zone, number>();
@@ -84,19 +86,20 @@ const cells = computed(() => {
     landing.set(d.end, (landing.get(d.end) ?? 0) + d.count);
   }
   const max = Math.max(1, ...landing.values());
-  return (["left", "right"] as const).flatMap(half =>
-    (half === "left" ? LEFT_CELLS : RIGHT_CELLS).map(cell => {
-      const count = half === "right" ? (landing.get(cell.zone) ?? 0) : 0;
-      const selected =
-        cell.zone === (half === "left" ? props.start : props.end);
-      return {
-        ...cell,
-        half,
-        key: `${half}${cell.zone}`,
-        count,
-        strength: selected ? 0.6 : (count / max) * 0.6
-      };
-    })
+  return (["start", "end"] as const).flatMap(role =>
+    ((role === "start") !== props.flipped ? LEFT_CELLS : RIGHT_CELLS).map(
+      cell => {
+        const count = role === "end" ? (landing.get(cell.zone) ?? 0) : 0;
+        const selected = cell.zone === props[role];
+        return {
+          ...cell,
+          role,
+          key: `${role}${cell.zone}`,
+          count,
+          strength: selected ? 0.6 : (count / max) * 0.6
+        };
+      }
+    )
   );
 });
 

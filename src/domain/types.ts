@@ -103,6 +103,8 @@ export interface SideSetup {
 export interface SetSetup {
   number: number;
   firstServe: Side;
+  /** Das Heimteam beginnt den Satz im Video rechts; fehlt bei älteren Spielen. */
+  homeRight?: boolean;
   home: SideSetup;
   away: SideSetup;
 }

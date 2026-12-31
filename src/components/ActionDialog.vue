@@ -88,9 +88,11 @@
               />
             </template>
           </q-input>
-          <CourtMap
+          <CourtInput
             v-if="match.detailLevel === 'detailed' && hasZones(draft.skill)"
-            interactive
+            :match="match"
+            :side="draft.side"
+            :home-right="shownHomeRight"
             :start="draft.startZone"
             :end="draft.endZone"
             @pick="pick"
@@ -113,8 +115,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import CourtMap from "./CourtMap.vue";
+import CourtInput from "./CourtInput.vue";
 import { useLabels } from "@/composables/useLabels";
+import type { ZoneRole } from "@/domain/court";
 import { hasZones, qualitiesFor, SKILLS } from "@/domain/skills";
 import { disciplineOf, RULES } from "@/domain/rules";
 import { SIDES } from "@/domain/types";
@@ -130,6 +133,8 @@ import { formatTime, parseTime } from "@/domain/video";
 const props = defineProps<{
   match: Match;
   action: ActionEvent | null;
+  /** Das Heimteam spielt bei dieser Aktion rechts. */
+  homeRight: boolean;
   /** Aktuelle Videostelle, null ohne geladenes Video. */
   clock: () => number | null;
 }>();
@@ -146,6 +151,8 @@ const time = ref("");
 /** Stand beim Öffnen; unverändert bleibt die genaue Zeit erhalten. */
 const shownTime = ref("");
 const currentTime = ref<number | null>(null);
+/** Ohne Aktion fehlt die Angabe; beim Schließen soll nichts umspringen. */
+const shownHomeRight = ref(false);
 watch(
   () => props.action,
   action => {
@@ -155,6 +162,7 @@ watch(
     time.value = shownTime.value =
       action.videoTime === null ? "" : formatTime(action.videoTime);
     currentTime.value = props.clock();
+    shownHomeRight.value = props.homeRight;
   }
 );
 
@@ -178,9 +186,9 @@ function useCurrentTime() {
   if (now !== null) time.value = formatTime(now);
 }
 
-function pick(half: "left" | "right", zone: Zone) {
+function pick(role: ZoneRole, zone: Zone) {
   if (!draft.value) return;
-  if (half === "left") draft.value.startZone = zone;
+  if (role === "start") draft.value.startZone = zone;
   else draft.value.endZone = zone;
 }
 

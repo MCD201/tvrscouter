@@ -67,23 +67,17 @@
           }}</kbd>
         </q-btn>
       </div>
-      <CourtMap
+      <CourtInput
         class="court"
-        interactive
+        swappable
+        :match="match"
+        :side="side"
+        :home-right="state.homeRight"
         :start="draft.startZone"
         :end="draft.endZone"
         @pick="pickZone"
+        @swap="$emit('swap')"
       />
-      <div class="text-caption text-center">
-        {{
-          draft.startZone || draft.endZone
-            ? t("scout.zones", {
-                start: draft.startZone ?? "–",
-                end: draft.endZone ?? "–"
-              })
-            : t("scout.zonesHint")
-        }}
-      </div>
     </template>
 
     <div v-if="skill" class="row q-gutter-xs">
@@ -110,8 +104,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import CourtMap from "./CourtMap.vue";
+import CourtInput from "./CourtInput.vue";
 import { qualityColor, useLabels } from "@/composables/useLabels";
+import type { ZoneRole } from "@/domain/court";
 import { beachPlayer, suggestNext, type SetState } from "@/domain/rally";
 import { disciplineOf, RULES } from "@/domain/rules";
 import { hasZones, qualitiesFor, skillsFor } from "@/domain/skills";
@@ -137,7 +132,7 @@ const props = defineProps<{
   state: SetState;
   clock: () => Stamp;
 }>();
-const emit = defineEmits<{ commit: [action: NewAction] }>();
+const emit = defineEmits<{ commit: [action: NewAction]; swap: [] }>();
 const { t, qualityLabel } = useLabels();
 
 const SKILL_KEYS: Record<Skill, string> = {
@@ -212,8 +207,9 @@ const players = computed(() => {
     : roster.filter(p => p.position === "L" || lineup.includes(p.id));
 });
 
-// Nach jeder Änderung am Spielverlauf beginnt die Eingabe von vorn.
-watch(() => [props.match.events.length, props.state.number], reset);
+// Nach jeder Änderung am Spielverlauf beginnt die Eingabe von vorn. Einzeln
+// verglichen, denn ein Seitentausch soll die laufende Eingabe nicht verwerfen.
+watch([() => props.match.events.length, () => props.state.number], reset);
 
 function reset() {
   draft.value = { digits: "" };
@@ -261,9 +257,9 @@ function selectType(type: AttackType) {
   draft.value.attackType = type;
 }
 
-function pickZone(half: "left" | "right", zone: Zone) {
+function pickZone(role: ZoneRole, zone: Zone) {
   touch();
-  if (half === "left") draft.value.startZone = zone;
+  if (role === "start") draft.value.startZone = zone;
   else draft.value.endZone = zone;
 }
 
@@ -293,7 +289,7 @@ function typeDigit(digit: string) {
     if (digit === "0") return;
     const zone = Number(digit) as Zone;
     pickZone(
-      draft.value.startZone && !draft.value.endZone ? "right" : "left",
+      draft.value.startZone && !draft.value.endZone ? "end" : "start",
       zone
     );
     return;

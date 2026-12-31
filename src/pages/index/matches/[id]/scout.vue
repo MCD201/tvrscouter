@@ -106,9 +106,10 @@
             </div>
             <div class="row items-center justify-center q-gutter-sm">
               <span v-if="current">
-                {{ t("set.label", { n: current.number }) }} ({{
-                  state.setsWon.home
-                }}:{{ state.setsWon.away }})
+                {{
+                  t("set.target", { n: current.number, points: current.target })
+                }}
+                ({{ state.setsWon.home }}:{{ state.setsWon.away }})
               </span>
               <q-btn
                 v-if="current"
@@ -152,6 +153,7 @@
               :state="current"
               :clock="clock"
               @commit="addAction"
+              @swap="swapSides"
             />
             <div class="row q-gutter-xs q-mt-sm">
               <q-btn
@@ -217,6 +219,9 @@
       <ActionDialog
         :match="match"
         :action="editing"
+        :home-right="
+          (editing && state.contexts.get(editing.id)?.homeRight) ?? false
+        "
         :clock="() => video?.getTime() ?? null"
         @save="replaceAction"
         @close="editing = null"
@@ -282,7 +287,7 @@ import {
   type InsertPoint
 } from "@/domain/insert";
 import { isBeach } from "@/domain/rules";
-import { computeMatch } from "@/domain/rally";
+import { computeMatch, nextHomeRight } from "@/domain/rally";
 import { SIDES } from "@/domain/types";
 import type {
   ActionEvent,
@@ -300,6 +305,7 @@ const SHORTCUTS = [
   ["Q W E R T F", "quality"],
   ["H L K", "type"],
   ["1 – 9", "zones"],
+  ["M", "sides"],
   ["P", "point"],
   ["Leertaste", "play"],
   ["← →", "seek"],
@@ -520,6 +526,7 @@ function replaceAction(action: ActionEvent) {
   match.value.events = match.value.events.map(e =>
     e.id === action.id ? action : e
   );
+  panel.value?.reset();
   save();
 }
 
@@ -546,9 +553,24 @@ function openSet(number: number) {
 
 function saveSet(setup: SetSetup) {
   if (!match.value) return;
-  const index = match.value.sets.findIndex(s => s.number === setup.number);
-  if (index < 0) match.value.sets.push(setup);
-  else match.value.sets[index] = setup;
+  const { sets } = match.value;
+  const index = sets.findIndex(s => s.number === setup.number);
+  // Der Dialog kennt die Seiten nicht.
+  const homeRight =
+    index < 0
+      ? nextHomeRight(state.value.sets.at(-1))
+      : (sets[index]?.homeRight ?? false);
+  if (index < 0) sets.push({ ...setup, homeRight });
+  else sets[index] = { ...setup, homeRight };
+  panel.value?.reset();
+  save();
+}
+
+/** Dreht den ganzen Satz, damit spätere Seitenwechsel weiter stimmen. */
+function swapSides() {
+  const setup = match.value?.sets.find(s => s.number === current.value?.number);
+  if (!setup) return;
+  setup.homeRight = !setup.homeRight;
   save();
 }
 
@@ -608,6 +630,13 @@ function handleKey(event: KeyboardEvent): boolean {
   }
   if (event.key.toLowerCase() === "s" && !beach.value) {
     substituting.value = true;
+    return true;
+  }
+  if (
+    event.key.toLowerCase() === "m" &&
+    match.value?.detailLevel === "detailed"
+  ) {
+    swapSides();
     return true;
   }
   return panel.value.handleKey(event.key);

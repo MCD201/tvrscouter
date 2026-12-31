@@ -7,6 +7,9 @@ const LEFT: readonly (readonly Zone[])[] = [
   [1, 9, 2]
 ];
 
+/** Woher der Ball kommt oder wohin er geht. */
+export type ZoneRole = "start" | "end";
+
 export interface Cell {
   zone: Zone;
   /** Spalte 0-5 über beide Hälften, Zeile 0-2. */

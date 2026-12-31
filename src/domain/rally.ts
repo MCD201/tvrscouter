@@ -35,6 +35,8 @@ export interface EventContext {
   event: MatchEvent;
   scoreAfter: Score;
   setterPosition: Record<Side, number | null>;
+  /** Wie in SetState, im Ballwechsel dieser Aktion. */
+  homeRight: boolean;
   /** Nur bei Angriffen; null, wenn die Annahme davor fehlt. */
   attackOrigin: AttackOrigin | null;
 }
@@ -42,6 +44,8 @@ export interface EventContext {
 export interface SetState {
   number: number;
   beach: boolean;
+  /** Punkte, bis zu denen der Satz mindestens geht. */
+  target: number;
   score: Score;
   serving: Side;
   /** Aktuelle Aufstellung, Index 0 = Position 1. */
@@ -55,6 +59,8 @@ export interface SetState {
   overrun: { score: Score; count: number } | null;
   /** Nur Beach: Vor dem nächsten Aufschlag wechseln die Teams die Seite. */
   sideChange: boolean;
+  /** Das Heimteam spielt gerade rechts, Seitenwechsel im Beach eingerechnet. */
+  homeRight: boolean;
   rallies: Rally[];
 }
 
@@ -143,9 +149,12 @@ function computeSet(
   contexts: Map<string, EventContext>
 ): SetState {
   const target = targetScore(match, setup.number);
+  /** Nur Beach: Punkte zwischen zwei Seitenwechseln. */
+  const changeEvery = target === 15 ? 5 : 7;
   const state: SetState = {
     number: setup.number,
     beach: isBeach(match),
+    target,
     score: { home: 0, away: 0 },
     serving: setup.firstServe,
     lineup: {
@@ -161,6 +170,7 @@ function computeSet(
     winner: null,
     overrun: null,
     sideChange: false,
+    homeRight: setup.homeRight ?? false,
     rallies: []
   };
   let closing: {
@@ -176,6 +186,12 @@ function computeSet(
   let rallyActions: ActionEvent[] = [];
   let endScore: Score | null = null;
   let rallySetters = { ...state.setterPosition };
+  let rallyHomeRight = state.homeRight;
+
+  const isChangeDue = () =>
+    state.beach &&
+    !state.winner &&
+    (state.score.home + state.score.away) % changeEvery === 0;
 
   const finishRally = (winner: Side) => {
     state.rallies.push({
@@ -201,6 +217,7 @@ function computeSet(
     lastSkill = {};
     state.winner = setWinner(state.score, target);
     if (state.winner) endScore ??= state.score;
+    if (isChangeDue()) state.homeRight = !state.homeRight;
   };
 
   const checkOverrun = () => {
@@ -228,6 +245,7 @@ function computeSet(
     } else if (event.type === "point") {
       checkOverrun();
       rallySetters = { ...state.setterPosition };
+      rallyHomeRight = state.homeRight;
       finishRally(event.side);
       closing = null;
       state.lastAction = null;
@@ -264,6 +282,7 @@ function computeSet(
         }
         rallyActions.push(event);
         rallySetters = { ...state.setterPosition };
+        rallyHomeRight = state.homeRight;
         if (event.skill === "serve") serverId = event.playerId;
         else if (event.skill === "receive") receiverId ??= event.playerId;
         state.rallyOpen = true;
@@ -283,18 +302,21 @@ function computeSet(
       event,
       scoreAfter: { ...state.score },
       setterPosition: rallySetters,
+      homeRight: rallyHomeRight,
       attackOrigin: origin
     });
   }
-  const played = state.score.home + state.score.away;
   state.sideChange =
-    state.beach &&
-    !state.rallyOpen &&
-    !state.winner &&
-    played > 0 &&
-    played % (target === 15 ? 5 : 7) === 0;
+    state.rallies.length > 0 && !state.rallyOpen && isChangeDue();
   return state;
 }
+
+/**
+ * Wo das Heimteam den nächsten Satz beginnt. In der Halle wechseln die Teams
+ * nach jedem Satz, im Beach entscheidet die Auslosung: vorerst bleibt es dort.
+ */
+export const nextHomeRight = (last: SetState | undefined): boolean =>
+  last ? last.homeRight === last.beach : false;
 
 /** Leitet Spielstand, Aufschlag und Rotation vollständig aus den Events ab. */
 export function computeMatch(match: Match): MatchState {

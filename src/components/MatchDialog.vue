@@ -141,6 +141,15 @@ function defaultCompetition(discipline: Discipline): string | null {
   return (list.find(c => c.id === league) ?? list[0])?.id ?? null;
 }
 
+const SET_POINTS_KEY = "tvrscouter.setPoints";
+
+/** Neue Spiele folgen der letzten Wahl, ältere ohne Angabe gingen bis 21. */
+function defaultSetPoints(discipline: Discipline): Match["setPoints"] {
+  const options = RULES[discipline].setPoints;
+  const last = Number(localStorage.getItem(SET_POINTS_KEY));
+  return (!props.match && options.find(n => n === last)) || options[0];
+}
+
 const initial = (
   discipline = props.match ? disciplineOf(props.match) : area.value
 ): Form => ({
@@ -153,7 +162,7 @@ const initial = (
     ? (props.match.competition ?? null)
     : defaultCompetition(discipline),
   bestOf: props.match?.bestOf ?? RULES[discipline].defaultBestOf,
-  setPoints: props.match?.setPoints ?? RULES[discipline].setPoints[0],
+  setPoints: props.match?.setPoints ?? defaultSetPoints(discipline),
   detailLevel: props.match?.detailLevel ?? "medium",
   scouted: props.match?.scouted ?? "both"
 });
@@ -274,7 +283,11 @@ async function save() {
       events: []
     };
   }
-  if (await data.saveMatch(match)) open.value = false;
+  if (!(await data.saveMatch(match))) return;
+  if (length && !props.match) {
+    localStorage.setItem(SET_POINTS_KEY, String(length));
+  }
+  open.value = false;
 }
 
 /** Übernimmt neue und geänderte Spieler; entfernte bleiben im Spiel erhalten. */

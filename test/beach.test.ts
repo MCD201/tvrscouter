@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createBackup, parseBackup } from "@/domain/backup";
-import { beachPlayer, computeMatch, suggestNext } from "@/domain/rally";
+import {
+  beachPlayer,
+  computeMatch,
+  nextHomeRight,
+  suggestNext
+} from "@/domain/rally";
 import { canRemoveSet } from "@/domain/rules";
 import { seasonOf, sideOutRows } from "@/domain/season";
 import type { ActionEvent, Match, MatchEvent, Side } from "@/domain/types";
@@ -108,6 +113,49 @@ describe("Beachvolleyball", () => {
     const indoor = match();
     indoor.events = points("home", 7);
     expect(computeMatch(indoor).sets[0]!.sideChange).toBe(false);
+  });
+
+  it("dreht das Spielfeld bei jedem Seitenwechsel", () => {
+    const right = (n: number, extra: Partial<Match> = {}) =>
+      first(points("home", n), extra).homeRight;
+    expect([0, 6, 7, 13, 14, 20].map(n => right(n))).toEqual([
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]);
+    expect([4, 5, 10].map(n => right(n, { setPoints: 15 }))).toEqual([
+      false,
+      true,
+      false
+    ]);
+    // Am Satzende (15) wird nicht mehr gewechselt.
+    expect(right(15, { setPoints: 15 })).toBe(false);
+
+    // Beginnt das Heimteam rechts, ist alles umgekehrt.
+    const m = beach(points("home", 8));
+    m.sets[0]!.homeRight = true;
+    const state = computeMatch(m);
+    expect(state.sets[0]!.homeRight).toBe(false);
+    // Der siebte Ballwechsel lief noch vor dem Wechsel.
+    expect(
+      m.events.slice(5).map(e => state.contexts.get(e.id)!.homeRight)
+    ).toEqual([true, true, false]);
+  });
+
+  it("schlägt die Seite im nächsten Satz vor", () => {
+    expect(nextHomeRight(undefined)).toBe(false);
+    // Beach: bleibt wie zuletzt, bei 21:0 nach zwei, bei 21:1 nach drei Wechseln.
+    expect(nextHomeRight(first(points("home", 21)))).toBe(false);
+    const odd = [...points("away", 1), ...points("home", 21)];
+    expect(nextHomeRight(first(odd))).toBe(true);
+    // Halle: Die Teams wechseln nach jedem Satz.
+    const indoor = match();
+    expect(nextHomeRight(computeMatch(indoor).sets[0])).toBe(true);
+    indoor.sets[0]!.homeRight = true;
+    expect(nextHomeRight(computeMatch(indoor).sets[0])).toBe(false);
   });
 
   it("schlägt vor, wer als Nächstes spielt", () => {
