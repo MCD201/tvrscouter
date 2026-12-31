@@ -6,8 +6,8 @@
         no-caps
         :icon="active === null ? 'play_arrow' : 'stop'"
         :label="active === null ? t('analysis.playAll') : t('analysis.stop')"
-        :disable="!clips.length || !match.video"
-        @click="active === null ? start(0, true) : stop()"
+        :disable="!clips.length"
+        @click="active === null ? start(clips[0]?.id, true) : stop()"
       />
       <q-input
         v-model.number="before"
@@ -28,6 +28,16 @@
         :label="t('analysis.after')"
       />
       <span>{{ t("analysis.clipCount", { n: clips.length }) }}</span>
+      <q-space />
+      <q-btn
+        flat
+        no-caps
+        color="primary"
+        icon="playlist_add"
+        :disable="!actions.length"
+        :label="t('playlists.addAll')"
+        @click="add(actions)"
+      />
     </div>
     <q-separator />
     <p v-if="!actions.length" class="q-pa-sm q-mb-none text-grey-8">
@@ -37,10 +47,10 @@
       <q-item
         v-for="action in actions"
         :key="action.id"
-        :clickable="action.videoTime !== null"
+        :clickable="!!match.video && action.videoTime !== null"
         :active="action.id === active"
         active-class="bg-primary-soft text-black"
-        @click="startAction(action)"
+        @click="start(action.id, false)"
       >
         <q-item-section side>
           {{
@@ -61,83 +71,85 @@
         <q-item-section side>
           {{ t("set.label", { n: action.set }) }}
         </q-item-section>
+        <q-item-section side>
+          <q-btn
+            flat
+            round
+            dense
+            size="sm"
+            icon="playlist_add"
+            :aria-label="t('playlists.addOne')"
+            @click.stop="add([action])"
+          />
+        </q-item-section>
       </q-item>
     </q-list>
+    <AddToPlaylistDialog
+      v-model="adding"
+      :match="match"
+      :actions="toAdd"
+      :before="seconds.before"
+      :after="seconds.after"
+    />
   </q-card>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import AddToPlaylistDialog from "./AddToPlaylistDialog.vue";
+import {
+  useClipPlayback,
+  type ClipPlayer
+} from "@/composables/useClipPlayback";
 import { qualityColor, useLabels } from "@/composables/useLabels";
+import { clipRange } from "@/domain/playlists";
 import type { ActionEvent, Match } from "@/domain/types";
 import { formatTime } from "@/domain/video";
 
 const props = defineProps<{
   match: Match;
   actions: ActionEvent[];
-  player: {
-    getTime(): number | null;
-    hasEnded(): boolean;
-    seek(time: number): void;
-    play(): void;
-    pause(): void;
-  } | null;
+  player: ClipPlayer | null;
 }>();
 const { t, qualityLabel, playerLabel } = useLabels();
 
 const before = ref(3);
 const after = ref(5);
-const active = ref<string | null>(null);
-let timer: ReturnType<typeof setInterval> | undefined;
+/** Geleerte Felder liefern einen leeren Text. */
+const seconds = computed(() => ({
+  before: Math.max(0, Number(before.value) || 0),
+  after: Math.max(1, Number(after.value) || 1)
+}));
 
 const clips = computed(() =>
-  props.actions.flatMap(a =>
-    a.videoTime === null ? [] : [{ id: a.id, time: a.videoTime }]
-  )
+  props.match.video
+    ? props.actions.flatMap(a =>
+        a.videoTime === null
+          ? []
+          : [
+              {
+                id: a.id,
+                ...clipRange(
+                  a.videoTime,
+                  seconds.value.before,
+                  seconds.value.after
+                )
+              }
+            ]
+      )
+    : []
 );
-
+const { active, start, stop } = useClipPlayback(
+  () => clips.value,
+  () => props.player
+);
 watch(() => clips.value.map(c => c.id).join(), stop);
-onBeforeUnmount(() => clearInterval(timer));
 
-function startAction(action: ActionEvent) {
-  const index = clips.value.findIndex(c => c.id === action.id);
-  if (index >= 0) start(index, false);
-}
-
-function start(index: number, continuous: boolean) {
-  clearInterval(timer);
-  const clip = clips.value[index];
-  if (!clip || !props.player || props.player.getTime() === null) {
-    stop();
-    return;
-  }
-  active.value = clip.id;
-  const from = Math.max(0, clip.time - (before.value || 0));
-  const until = clip.time + (after.value || 1);
-  props.player.seek(from);
-  props.player.play();
-
-  let arrived = false;
-  timer = setInterval(() => {
-    const time = props.player?.getTime() ?? null;
-    if (time === null) return;
-    // Direkt nach dem Springen kann noch die alte Position gemeldet werden.
-    arrived ||= time >= from - 1 && time < until;
-    if (arrived && (time >= until || props.player?.hasEnded())) {
-      if (continuous && index + 1 < clips.value.length) {
-        start(index + 1, true);
-      } else {
-        props.player?.pause();
-        stop();
-      }
-    }
-  }, 200);
-}
-
-function stop() {
-  clearInterval(timer);
-  if (active.value !== null) props.player?.pause();
-  active.value = null;
+const adding = ref(false);
+const toAdd = ref<ActionEvent[]>([]);
+function add(actions: ActionEvent[]) {
+  toAdd.value = actions;
+  adding.value = true;
 }
 </script>
 

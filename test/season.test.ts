@@ -157,7 +157,8 @@ it("liest Sicherungen ohne Wettbewerbe und weist falsche ab", () => {
     teams: [],
     matches: [match()],
     competitions: [],
-    persons: []
+    persons: [],
+    playlists: []
   });
   const parse = (extra: object) =>
     parseBackup(JSON.stringify({ ...backup, ...extra }));

@@ -21,6 +21,7 @@ export default {
     matches: "Spiele",
     teams: "Teams",
     season: "Saison",
+    playlists: "Playlists",
     scout: "Scouten",
     analysis: "Auswertung"
   },
@@ -50,11 +51,11 @@ export default {
     import: "Sicherung importieren",
     plan: {
       added:
-        "Neu: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler.",
+        "Neu: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler, {playlists} Playlists.",
       newer:
-        "In der Sicherung neuer: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler.",
+        "In der Sicherung neuer: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler, {playlists} Playlists.",
       conflicts:
-        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler."
+        "Hier neuer oder Alter unbekannt: {teams} Teams, {matches} Spiele, {competitions} Wettbewerbe, {persons} Beach-Spieler, {playlists} Playlists."
     },
     keep: "Diese hier behalten",
     replace: "Durch die Sicherung ersetzen",
@@ -356,6 +357,37 @@ export default {
     blocks: "Blockpunkte",
     points: "Punkte",
     errors: "Fehler"
+  },
+  playlists: {
+    title: "Playlists",
+    create: "Playlist anlegen",
+    rename: "Playlist umbenennen",
+    name: "Name",
+    empty:
+      "Noch keine Playlists. Clips sammelst du in der Auswertung eines Spiels unter „Videoclips“.",
+    deleteConfirm: "Playlist „{name}“ löschen? Die Spiele bleiben erhalten.",
+    notFound: "Diese Playlist gibt es nicht (mehr).",
+    noClips:
+      "Noch keine Clips. Füge sie in der Auswertung eines Spiels unter „Videoclips“ hinzu.",
+    addAll: "Alle in Playlist",
+    addOne: "In Playlist übernehmen",
+    addTitle: "In Playlist übernehmen ({n})",
+    playlist: "Playlist",
+    new: "Neue Playlist …",
+    newName: "Name der neuen Playlist",
+    note: "Notiz",
+    add: "Übernehmen",
+    added: "{n} in „{name}“ übernommen.",
+    skipped: "{n} schon enthalten.",
+    editClip: "Clip bearbeiten",
+    removeClip: "Aus der Playlist entfernen",
+    up: "Nach oben",
+    down: "Nach unten",
+    previous: "Voriger Clip",
+    next: "Nächster Clip",
+    gone: "Diese Aktion gibt es nicht mehr.",
+    noVideo: "Kein Video",
+    unplayable: "{n} ohne Video oder Videozeit"
   },
   issues: {
     title: "Bitte prüfen",

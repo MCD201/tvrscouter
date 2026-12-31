@@ -36,6 +36,11 @@
             icon="trending_up"
             :label="t('nav.season')"
           />
+          <q-route-tab
+            to="/playlists"
+            icon="playlist_play"
+            :label="t('nav.playlists')"
+          />
         </q-tabs>
         <q-space />
         <BackupMenu />
@@ -77,25 +82,30 @@ const router = useRouter();
 
 const DISCIPLINES = Object.keys(RULES) as Discipline[];
 
-/** Spiel der offenen Seite, null auf den Übersichten. */
-const openMatch = computed(() => {
+/** Spiel oder Playlist der offenen Seite, null auf den Übersichten. */
+const openEntry = computed(() => {
   const id = "id" in route.params ? route.params.id : null;
-  return data.matches.find(m => m.id === id) ?? null;
+  return (
+    data.matches.find(m => m.id === id) ??
+    data.playlists.find(p => p.id === id) ??
+    null
+  );
 });
 
-// Ein direkt geöffnetes Spiel bestimmt den Bereich.
+// Ein direkt geöffneter Eintrag bestimmt den Bereich.
 watch(
-  () => (ready.value ? openMatch.value?.id : undefined),
+  () => (ready.value ? openEntry.value?.id : undefined),
   () => {
-    if (ready.value && openMatch.value) {
-      setDiscipline(disciplineOf(openMatch.value));
+    if (ready.value && openEntry.value) {
+      setDiscipline(disciplineOf(openEntry.value));
     }
   }
 );
 
 async function selectDiscipline(value: Discipline) {
-  // Das offene Spiel gehört zum anderen Bereich.
+  // Der offene Eintrag gehört zum anderen Bereich.
   if (route.path.startsWith("/matches/")) await router.push("/");
+  if (route.path.startsWith("/playlists/")) await router.push("/playlists");
   setDiscipline(value);
 }
 

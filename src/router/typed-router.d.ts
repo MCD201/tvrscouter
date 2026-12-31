@@ -41,6 +41,8 @@ declare module 'vue-router/auto-routes' {
       | '//(index)'
       | '//matches/[id]/analysis'
       | '//matches/[id]/scout'
+      | '//playlists/'
+      | '//playlists/[id]'
       | '//season'
       | '//teams'
     >,
@@ -61,6 +63,20 @@ declare module 'vue-router/auto-routes' {
     '//matches/[id]/scout': RouteRecordInfo<
       '//matches/[id]/scout',
       '/matches/:id/scout',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '//playlists/': RouteRecordInfo<
+      '//playlists/',
+      '/playlists',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//playlists/[id]': RouteRecordInfo<
+      '//playlists/[id]',
+      '/playlists/:id',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
       | never
@@ -105,6 +121,8 @@ declare module 'vue-router/auto-routes' {
         | '//(index)'
         | '//matches/[id]/analysis'
         | '//matches/[id]/scout'
+        | '//playlists/'
+        | '//playlists/[id]'
         | '//season'
         | '//teams'
       views:
@@ -135,6 +153,22 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | never
+    }
+    'src/pages/index/playlists/index.vue': {
+      routes:
+        | '//playlists/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/playlists/[id].vue': {
+      routes:
+        | '//playlists/[id]'
+      views:
+        | never
+      pathParamNames:
+        | 'id'
     }
     'src/pages/index/season.vue': {
       routes:

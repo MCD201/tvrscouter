@@ -19,7 +19,8 @@ it("zeigt nach dem Import auch Einträge ohne Zeitstempel neu an", async () => {
       teams: [],
       matches: [incoming],
       competitions: [],
-      persons: []
+      persons: [],
+      playlists: []
     })
   ).toBe(true);
   expect(data.matches[0]!.events).toHaveLength(1);
