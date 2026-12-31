@@ -48,18 +48,19 @@
             </q-btn>
           </div>
           <q-separator />
-          <EventLog
-            class="log"
-            :match="match"
-            :state="state"
-            :set="shownSet"
-            :insertion="insertion?.set === shownSet ? insertion : null"
-            @insert="startInsert"
-            @seek="time => video?.seek(time - 2)"
-            @sync="sync"
-            @edit="editing = $event"
-            @remove="removeEvent"
-          />
+          <div class="log">
+            <EventLog
+              :match="match"
+              :state="state"
+              :set="shownSet"
+              :insertion="insertion?.set === shownSet ? insertion : null"
+              @insert="startInsert"
+              @seek="time => video?.seek(time - 2)"
+              @sync="sync"
+              @edit="editing = $event"
+              @remove="removeEvent"
+            />
+          </div>
         </q-card>
       </div>
 
